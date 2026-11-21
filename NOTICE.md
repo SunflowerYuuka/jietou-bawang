@@ -10,6 +10,31 @@
 清单见 `.gitignore` 里带注释的 `# 派生自 Cygames 官方美术` 段落。想知道本地怎么自己出一套，
 看 README 的「素材准备」一节。
 
+## 美术的来源，分三类
+
+这个项目的美术**不是一个来源**，混为一谈会得出错误结论，所以分开声明：
+
+**一、角色形象类（派生自官方美术）**
+
+角色头像、立绘、卡图、技能图标、UB 切入图，全部来自 Cygames 的官方卡面与头像，
+经裁剪、缩放、调色产生，**没有重绘**。版权归 Cygames, Inc.，且**不随本仓库分发**——
+仓库里只有生成脚本。
+
+**二、UB 特效与横幅（AI 生成）**
+
+`effect/ub_strike`、`ub_burst`、`ub_flare`、`ub_slash`、`ub_shockwave` 与仓库横幅
+`docs/images/banner.png` 是 **AI 生成的图**（OpenAI GPT 出图），再由 `tools/fx_from_ai.py`
+与 `tools/prepare_textures.py` 转成游戏可用的 alpha 叠加贴图。这些图**不含任何官方素材的像素**，
+与 Cygames 无关。
+
+**三、UB 粒子图集（派生自官方美术）**
+
+`particle/ub_mote`、`ub_spark` 是从官方特效图集 `fx_djeeta*` 切出的小图，见
+`tools/gen_ub_particles.py`。与第一类同性质。
+
+**为什么三类都写在这里**：「AI 生成」不等于「无版权顾虑」，而「派生自官方」也不等于「可以分发」。
+两者都只以**脚本**的形式进仓库，成品图一律外置——理由不同，处理方式相同。
+
 ## 原作版权
 
 《公主连结！Re:Dive》（プリンセスコネクト！Re:Dive）

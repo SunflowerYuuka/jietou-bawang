@@ -41,7 +41,8 @@ __pycache__/
 # 保留在仓库里的是**纯自产**贴图（程序绘制的图标、符文、UI 底色等），它们不依赖官方资源，
 # 所以即使不跑脚本，mod 也能加载（美术会退化成占位/纯色，但不会崩）。
 
-# 效果贴图：由官方 fx_djeeta* 经 tools/fx_from_ai.py + gen_ub_particles.py 加工
+# 效果贴图：**AI 生成**的原始图经 tools/fx_from_ai.py / prepare_textures.py 转成 alpha 叠加图。
+# 注意与下面的粒子图集区分：那两张是从**官方**特效集切的，来源不同，理由也不同。
 /src/main/resources/assets/astrum/textures/effect/ub_burst.png
 /src/main/resources/assets/astrum/textures/effect/ub_flare.png
 /src/main/resources/assets/astrum/textures/effect/ub_strike.png

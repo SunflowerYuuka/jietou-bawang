@@ -255,20 +255,59 @@ python tools/build_asset_pack.py --skip-generators --out dist/astrum-assets.zip
 | 对象 | 链接 |
 |---|---|
 | DeepSeek（本项目的开发与协作工具） | <https://www.deepseek.com/> |
+| OpenAI GPT（UB 特效贴图与仓库横幅的出图） | <https://openai.com/> |
 | 公主连结 Re:Dive（Cygames，原作与角色版权方） | <https://priconne-redive.jp/> |
 | 干炸里脊资源站（美术素材来源） | <https://redive.estertion.win/> |
 | RediveData（台服 master data，数值参考） | <https://github.com/KiruyaMomochi/RediveData> |
-| 萌娘百科·姬塔（原作数值参考） | <https://zh.moegirl.org.cn/> |
+| 萌娘百科（原作数值参考） | <https://zh.moegirl.org.cn/> |
 | NeoForge（模组加载器与事件 API） | <https://neoforged.net/> |
 | ModDevGradle（Gradle 构建插件） | <https://github.com/neoforged/ModDevGradle> |
 | GeckoLib（角色动画库，需另行安装） | <https://github.com/bernie-g/geckolib> |
 | Minecraft Forge（NeoForge 的前身） | <https://github.com/MinecraftForge> |
 
-**关于 mod 内的姬塔美术**：角色立绘一律来自**官方 6★ 卡面**，由上面「干炸里脊资源站」提供的素材
-整理而来，版权归 Cygames, Inc.。其中的 **UB 切入图**
-（`assets/astrum/textures/gui/ub_cutin_djeeta.png`，512×384，251 KB）是从官方卡面
-（`105761.webp`，1408×792）**裁剪 + 缩放**得到的派生图，没有重绘、没有改色；生成可用
-`tools/cutin_from_official_card.py` 复现。**原始 1408×792 素材不随本仓库分发**，与下面的免责声明一致。
+### 哪些图是 AI 生成的
+
+这个项目的美术有**两个来源**，必须分开说清楚，因为它们的授权状态完全不同：
+
+| 类别 | 具体文件 | 来源 |
+|---|---|---|
+| **角色形象** | 头像（`gui/portrait/`）、立绘（`gui/still/`）、卡图（`item/card_*`）、技能图标（`gui/skillicon/`）、UB 切入图 | **官方美术的派生**：来自 Cygames 的卡面与头像，经裁剪、缩放、调色产生，**没有重绘** |
+| **UB 特效** | `effect/ub_strike`、`ub_burst`、`ub_flare`、`ub_slash`、`ub_shockwave` | **AI 生成**（OpenAI GPT 出图），再由 `tools/fx_from_ai.py` / `tools/prepare_textures.py` 转成加色叠加用的 alpha 贴图 |
+| **UB 粒子图集** | `particle/ub_mote`、`ub_spark` | **官方素材的派生**：从官方特效图集 `fx_djeeta*` 切出小图，见 `tools/gen_ub_particles.py` |
+| **仓库横幅** | `docs/images/banner.png` | **AI 生成**（OpenAI GPT 出图），只用于 README，不进 mod |
+
+**AI 生成的这几张与 Cygames 无关**：它们是本项目的原创产物，不包含任何官方素材的像素。
+来源图不随仓库分发（在 `.gitignore` 的「AI 生成」段落里），只留转换脚本 `tools/fx_from_ai.py`，
+所以别人拿不到原始的生成图，但**能读脚本知道它做过什么**。
+
+> 为什么 AI 图也要外置：它们体积大（每张 512×512），且**运行期只需要转换后的产物**。
+> 这与「官方素材不进仓库」是两条不同的理由，但处理方式一样——只留可复现的脚本。
+
+### 实体动画：暂无
+
+**目前没有任何实体动画。** 这一点容易被误解，所以单独说明：
+
+- 依赖里确实有 **GeckoLib**（见下方第三方库表），但它只被一个**占位演出实体**（`astrum:showcase`）使用，
+  而这个实体当前是**关闭的**——`ShowcaseManager.install()` 没有被调用，所以它不会被生成、不会渲染。
+- 资源目录里只有**姬塔一套** `geo/djeeta.geo.json`（模型）与 `animations/djeeta.animation.json`（动作关键帧）。其余 21 个角色都没有。
+- 更根本的原因：**没有官方的 3D 模型或骨骼数据可用**。原作的技能演出是渲染出来的，不是可复用的模型文件；
+  官方卡面是 2D 立绘，无法直接驱动骨骼。所以「每个角色一段 3D 出场动画」这件事，**必须自己建模**，
+  不属于「有素材就能做」的范畴。
+
+现在已经有的演出是**2D 的**：UB 切入图 + 粒子 + 音效位置（音效尚未接入）。想要真正的角色动画，
+需要先有自建的模型资源，这是一个独立的大项目。
+
+**关于 mod 内的角色美术**：**全部 22 个角色的**头像、立绘、卡图与技能图标都来自**官方素材**，
+由上面「干炸里脊资源站」提供，整理方式见 `tools/gen_portraits.py`、`gen_still_backgrounds.py`、
+`gen_tier_avatars.py`、`gen_card_from_avatar.py`、`gen_skill_icons.py`。这些图**只做裁剪、缩放
+与调色，没有重绘**，版权归 Cygames, Inc.。
+
+以 **UB 切入图**为例说明派生程度：`assets/astrum/textures/gui/ub_cutin_djeeta.png`（512×384）
+是从对应的官方卡面（1408×792）裁剪 + 缩放得到的，生成过程可用 `tools/cutin_from_official_card.py`
+复现。**原始素材不随本仓库分发**，与下面的免责声明一致。
+
+**换句话说：仓库里没有任何一张官方原图**——每一张都是脚本从你自己解包的素材现算出来的，
+这也是「素材准备」一节存在的理由。
 
 ## 免责声明
 
