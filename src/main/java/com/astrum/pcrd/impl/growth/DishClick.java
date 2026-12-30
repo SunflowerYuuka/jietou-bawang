@@ -97,8 +97,21 @@ public final class DishClick {
      * @param characters how many characters gained affection; read by {@code FED} only
      */
     public static Component message(DishFeed.Outcome outcome, String dishName, int characters) {
+        return message(outcome, dishName, characters, Dishes.GAIN_TIER_1);
+    }
+
+    /**
+     * {@return the one sentence a {@link DishFeed.Outcome} deserves, including the affection points gained}
+     *
+     * @param outcome       what {@link DishFeed#feed} did
+     * @param dishName      the dish's display name, already resolved by the caller
+     * @param characters    how many characters gained affection; read by {@code FED} only
+     * @param affectionGain how many affection points each character gained; read by {@code FED} only
+     */
+    public static Component message(DishFeed.Outcome outcome, String dishName, int characters,
+            int affectionGain) {
         return switch (outcome) {
-            case FED -> Component.translatable(GrowthText.KEY_FED, dishName, characters)
+            case FED -> Component.translatable(GrowthText.KEY_FED, dishName, characters, affectionGain)
                     .withColor(COLOR_OK);
             case ALREADY_TODAY -> Component.translatable(GrowthText.KEY_ALREADY_TODAY, dishName)
                     .withColor(COLOR_REFUSED);

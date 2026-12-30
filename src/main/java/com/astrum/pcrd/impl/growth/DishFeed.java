@@ -68,19 +68,21 @@ public final class DishFeed {
     }
 
     /**
-     * What one feeding attempt did: the outcome, and how many characters it touched.
+     * What one feeding attempt did: the outcome, how many characters it touched, and how many affection
+     * points each character gained.
      *
-     * <p>The count is carried rather than recomputed by the caller because only this class knows which
-     * party members were owned, known and still below the cap — and a message that said "3 characters"
-     * when one was skipped would be worse than no message.
-     *
-     * @param outcome     what happened
-     * @param characters  how many characters gained affection; {@code 0} for every non-{@code FED}
+     * @param outcome       what happened
+     * @param characters    how many characters gained affection; {@code 0} for every non-{@code FED}
+     * @param affectionGain points granted per character ({@code 1..3}); {@code 0} for non-{@code FED}
      */
-    public record Result(Outcome outcome, int characters) {
+    public record Result(Outcome outcome, int characters, int affectionGain) {
+
+        public Result(Outcome outcome, int characters) {
+            this(outcome, characters, outcome == Outcome.FED ? Dishes.GAIN_TIER_1 : 0);
+        }
 
         static Result of(Outcome outcome) {
-            return new Result(outcome, 0);
+            return new Result(outcome, 0, 0);
         }
     }
 
@@ -95,8 +97,9 @@ public final class DishFeed {
      * @param gameDay  the world's current day number
      */
     public static Result feed(ServerPlayer player, ItemStack stack, long gameDay) {
+        int gain = Dishes.affectionGain(stack);
         ResourceLocation dish = Dishes.idOf(stack);
-        if (!Dishes.isDishId(dish)) {
+        if (gain <= 0 || dish == null) {
             return Result.of(Outcome.NOT_A_DISH);   // the handler filters first; belt to its braces
         }
         Roster roster = player.getData(Attachments.ROSTER);
@@ -110,7 +113,7 @@ public final class DishFeed {
             return Result.of(Outcome.NOBODY_TO_FEED);
         }
         Map<ResourceLocation, CharacterProgress> raised = affectionRaised(player, roster,
-                characters.get(), dish);
+                characters.get(), dish, gain);
         if (raised == null) {
             return Result.of(Outcome.NOBODY_TO_FEED);
         }
@@ -127,9 +130,9 @@ public final class DishFeed {
         }
         player.setData(Attachments.FED_DISHES, fed);
         player.setData(Attachments.ROSTER, roster.withProgress(raised));
-        Astrum.LOGGER.info("astrum: growth: {} fed {} on day {} -> affection raised {}: {}",
-                player.getGameProfile().getName(), dish, gameDay, raised.size(), raised.keySet());
-        return new Result(Outcome.FED, raised.size());
+        Astrum.LOGGER.info("astrum: growth: {} fed {} (+{} affection) on day {} -> affection raised {}: {}",
+                player.getGameProfile().getName(), dish, gain, gameDay, raised.size(), raised.keySet());
+        return new Result(Outcome.FED, raised.size(), gain);
     }
 
     /**
@@ -140,7 +143,7 @@ public final class DishFeed {
      * throttle be consulted only once a real change is known to exist.
      */
     private static Map<ResourceLocation, CharacterProgress> affectionRaised(ServerPlayer player,
-            Roster roster, Registry<CharacterDef> registry, ResourceLocation dish) {
+            Roster roster, Registry<CharacterDef> registry, ResourceLocation dish, int gain) {
         Party party = player.getData(Attachments.PARTY);
         Map<ResourceLocation, CharacterProgress> raised = new LinkedHashMap<>();
         boolean anyKnown = false;
@@ -155,7 +158,7 @@ public final class DishFeed {
                 continue;   // equipped but not owned, or a character the pack no longer defines
             }
             anyKnown = true;
-            int updated = AffectionKernel.clampAffection(progress.affection(), 1,
+            int updated = AffectionKernel.clampAffection(progress.affection(), gain,
                     def.affection().tier3Threshold());
             // INFO, not DEBUG: the human's report was 「永远只说 1 名角色」, and that number is decided
             // right here. One line per party member says whether she was skipped (not owned, not defined,

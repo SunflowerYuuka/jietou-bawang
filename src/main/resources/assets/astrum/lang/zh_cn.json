@@ -300,7 +300,7 @@
   "effect.astrum.magic_defence_down": "魔法防御下降",
   "effect.astrum.magic_attack_area": "魔法攻击力提升",
   "attribute.astrum.magic_damage": "魔法攻击力",
-  "astrum.growth.fed": "吃下 %1$s：%2$s 名角色的好感提升了。",
+  "astrum.growth.fed": "吃下 %1$s：%2$s 名角色的好感提升了 %3$s 点。",
   "astrum.growth.already_today": "今天已经喂过 %s 了——每种料理每天一次。",
   "astrum.growth.already_full": "队伍里的角色都已是最高好感阶，%s 没有喂出去。",
   "astrum.growth.nobody": "队伍里没有已拥有的角色，%s 没有对象可喂。",

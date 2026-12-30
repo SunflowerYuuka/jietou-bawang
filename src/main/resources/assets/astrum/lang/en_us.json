@@ -300,7 +300,7 @@
   "attribute.astrum.magic_damage": "Magic Damage",
   "attribute.astrum.crit_chance": "Critical Chance",
   "attribute.astrum.crit_damage": "Critical Damage",
-  "astrum.growth.fed": "Ate %1$s: %2$s character(s) gained goodwill.",
+  "astrum.growth.fed": "Ate %1$s: %2$s character(s) gained +%3$s goodwill.",
   "astrum.growth.already_today": "You already fed %s today - one of each dish per day.",
   "astrum.growth.already_full": "Everyone in the party is already at the last goodwill tier - %s was not fed.",
   "astrum.growth.nobody": "No owned character is in the party, so %s had nobody to feed.",

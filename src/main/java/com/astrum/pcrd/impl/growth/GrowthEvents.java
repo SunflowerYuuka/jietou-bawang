@@ -80,8 +80,8 @@ public final class GrowthEvents {
         // a debug line saying "fed minecraft:air" is exactly the kind of wrong log that costs an hour.
         String dishName = held.getHoverName().getString();
         DishFeed.Result result = DishFeed.feed(player, held, gameDay);
-        player.displayClientMessage(DishClick.message(result.outcome(), dishName, result.characters()),
-                false);
+        player.displayClientMessage(DishClick.message(result.outcome(), dishName, result.characters(),
+                result.affectionGain()), false);
         if (result.outcome() == DishFeed.Outcome.FED) {
             consumeOne(player, event.getHand(), held);
         }

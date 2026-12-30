@@ -54,6 +54,8 @@ python tools/build_asset_pack.py
 
 可从[姬塔的角色定义](src/main/resources/data/astrum/astrum/character/djeeta.json)入手：`displayName` 指定显示名称，`effects` 定义技能的触发条件和效果，`ub.base` 与 `ub.enhanced` 分别定义基础和强化必杀，`growth` 与 `affection` 描述升级和好感成长。数据包可以组合模组已有的触发条件和效果；各角色的实现可对照[角色效果表](docs/character-effect-mapping.md)。
 
+整合包或数据包还可通过物品标签扩展好感料理（`data/astrum/tags/item/`）：加入 `#astrum:affection_dishes_1`（+1 好感，默认含 `astrum:rice_bowl`）、`#astrum:affection_dishes_2`（+2 好感）或 `#astrum:affection_dishes_3`（+3 好感），即可将其他模组的料理直接接入好感系统（同件物品重复归类时取最高档，每种料理每日一次）。
+
 ## 从源码构建
 
 在包含 Gradle Wrapper 的项目根目录打开 PowerShell，使用 JDK 21 执行：

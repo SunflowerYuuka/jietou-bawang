@@ -2,6 +2,14 @@ package com.astrum.pcrd.impl.growth;
 
 import com.astrum.pcrd.impl.InternalIds;
 import com.astrum.pcrd.impl.item.AstrumItems;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -9,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -107,5 +116,46 @@ class DishesTest {
                 "the character card must not be feedable");
         assertFalse(Dishes.isDishId(InternalIds.id(AstrumItems.BOOK_PATH)),
                 "the character book must not be feedable");
+    }
+
+    @Test
+    void tieredTagPriorityPicksHighestMatchingTier() {
+        ResourceLocation moddedFood = ResourceLocation.fromNamespaceAndPath("farmersdelight", "roast_chicken");
+        assertEquals(0, Dishes.affectionGainFor(false, false, false, false, moddedFood));
+        assertEquals(1, Dishes.affectionGainFor(false, false, false, true, moddedFood),
+                "umbrella #astrum:dishes defaults to +1");
+        assertEquals(1, Dishes.affectionGainFor(false, false, true, false, moddedFood));
+        assertEquals(2, Dishes.affectionGainFor(false, true, true, true, moddedFood),
+                "tier 2 outranks tier 1 and umbrella");
+        assertEquals(3, Dishes.affectionGainFor(true, true, true, true, moddedFood),
+                "tier 3 outranks all lower tiers");
+        assertEquals(1, Dishes.affectionGainFor(false, false, false, false, Dishes.RICE_BOWL),
+                "built-in rice_bowl stays feedable (+1) even without loaded tags");
+        assertEquals(0, Dishes.affectionGain(null));
+        assertEquals(0, Dishes.affectionGain(ItemStack.EMPTY));
+    }
+
+    @Test
+    void shippedItemTagsExistAndWireRiceBowlAndTierUmbrella() throws Exception {
+        assertEquals(List.of("astrum:rice_bowl"), readTagValues("affection_dishes_1"));
+        assertEquals(List.of(), readTagValues("affection_dishes_2"));
+        assertEquals(List.of(), readTagValues("affection_dishes_3"));
+        assertEquals(
+                List.of("#astrum:affection_dishes_1", "#astrum:affection_dishes_2", "#astrum:affection_dishes_3"),
+                readTagValues("dishes"));
+    }
+
+    private static List<String> readTagValues(String tagName) throws Exception {
+        String path = "/data/astrum/tags/item/" + tagName + ".json";
+        try (InputStream in = DishesTest.class.getResourceAsStream(path)) {
+            assertNotNull(in, "item tag file must be packaged at " + path);
+            JsonObject root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+            assertFalse(root.get("replace").getAsBoolean(), path + " must not replace pack additions");
+            JsonArray values = root.getAsJsonArray("values");
+            List<String> out = new ArrayList<>();
+            values.forEach(el -> out.add(el.getAsString()));
+            return out;
+        }
     }
 }
