@@ -42,6 +42,11 @@ public final class ClientPartyCache {
         latest = payload;
     }
 
+    /** Resets the cache to five empty slots when the client disconnects from a world or server. */
+    public static void clear() {
+        latest = PartySyncPayload.of(Party.empty(), 0);
+    }
+
     /** {@return the last party the server pushed, never {@code null}} */
     public static PartySyncPayload latest() {
         return latest;

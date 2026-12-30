@@ -42,6 +42,11 @@ class CastGateTest {
         return new Facts(slot, occupied, known, charge, now, cdEnd);
     }
 
+    private static Facts panicking(int slot, boolean occupied, boolean known, double charge, long now,
+            long cdEnd) {
+        return new Facts(slot, occupied, known, charge, now, cdEnd, true);
+    }
+
     private static Reason refusal(Facts facts) {
         Optional<Reason> reason = CastGate.refusal(facts);
         assertTrue(reason.isPresent(), "expected a typed refusal, got none");
@@ -97,17 +102,23 @@ class CastGateTest {
         assertEquals(Optional.empty(), CastGate.refusal(with(2, true, true, FULL, NOW, NOW)));
     }
 
+    @Test
+    void refusesWhilePanicking() {
+        assertEquals(Reason.PANICKING, refusal(panicking(2, true, true, FULL, NOW, READY)));
+    }
+
     /**
      * When several checks fail at once the answer must be stable and documented, not whichever
-     * branch happened to be written first: range, then occupancy, then the definition, then the
-     * gauge, then the cooldown. Otherwise the player sees a cooldown shake while the real problem is
-     * an empty slot, and the log disagrees with the UI.
+     * branch happened to be written first: range, then occupancy, then the definition, then panic,
+     * then the gauge, then the cooldown. Otherwise the player sees a cooldown shake while the real
+     * problem is an empty slot or active control.
      */
     @Test
     void reportsTheFirstProblemInTheDocumentedOrder() {
-        assertEquals(Reason.SLOT_OUT_OF_RANGE, refusal(with(9, false, false, 0.0, NOW, NOW + 50)));
-        assertEquals(Reason.SLOT_EMPTY, refusal(with(2, false, true, 0.0, NOW, NOW + 50)));
-        assertEquals(Reason.CHARACTER_UNKNOWN, refusal(with(2, true, false, 0.0, NOW, NOW + 50)));
+        assertEquals(Reason.SLOT_OUT_OF_RANGE, refusal(panicking(9, false, false, 0.0, NOW, NOW + 50)));
+        assertEquals(Reason.SLOT_EMPTY, refusal(panicking(2, false, true, 0.0, NOW, NOW + 50)));
+        assertEquals(Reason.CHARACTER_UNKNOWN, refusal(panicking(2, true, false, 0.0, NOW, NOW + 50)));
+        assertEquals(Reason.PANICKING, refusal(panicking(2, true, true, 0.0, NOW, NOW + 50)));
         assertEquals(Reason.NOT_CHARGED, refusal(with(2, true, true, 0.0, NOW, NOW + 50)));
     }
 }

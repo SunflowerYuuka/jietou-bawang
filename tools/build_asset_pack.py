@@ -96,7 +96,6 @@ GENERATORS = (
     "gen_token_texture.py",
     "gen_ub_gauge_texture.py",
     "gen_ub_particles.py",
-    "gen_showcase_skin.py",
     "gen_party_effect_textures.py",
     "gen_effect_icon_copies.py",   # the shared 16x16 placeholder, one copy per generic effect
     "gen_skill_effect_types.py",    # the 91 per-skill placeholders and their manifest

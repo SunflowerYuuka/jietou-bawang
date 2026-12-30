@@ -13,9 +13,8 @@
 | Minecraft | Java 版 1.21.1 |
 | Java | 推荐使用 Java 21，也是项目的编译目标 |
 | NeoForge | 项目使用 21.1.265 构建；模组声明的最低版本为 21.1.49 |
-| GeckoLib | 必需，未内置。推荐使用适用于 **Minecraft 1.21.1、NeoForge** 的 4.9.3 版 |
 
-从 [Modrinth](https://modrinth.com/mod/geckolib) 或 [CurseForge](https://www.curseforge.com/minecraft/mc-mods/geckolib) 下载对应的 GeckoLib，将它和本模组的 JAR 放入同一游戏实例的 `mods/` 目录。多人游戏的客户端和服务端都需要安装这两个模组。
+将本模组的 JAR 放入游戏实例的 `mods/` 目录即可，无需额外前置模组。多人游戏的客户端和服务端都需要安装本模组。
 
 ## 从第一张卡到第一次必杀
 
@@ -37,7 +36,7 @@
 
 ## 素材准备
 
-角色头像、立绘和技能图标等使用独立的美术资源。已有配套资源包 `astrum-assets.zip` 的玩家，可将 ZIP 原样放入游戏实例的 `resourcepacks/` 目录，再在「选项 → 资源包」中启用。资源包只提供美术文件，不能代替模组或 GeckoLib。缺少相应贴图时，角色册等界面会显示占位图。
+角色头像、立绘和技能图标等使用独立的美术资源。已有配套资源包 `astrum-assets.zip` 的玩家，可将 ZIP 原样放入游戏实例的 `resourcepacks/` 目录，再在「选项 → 资源包」中启用。资源包只提供美术文件，不能代替模组本身。缺少相应贴图时，角色册等界面会显示占位图。
 
 如需自行打包，请先准备有权使用的本地素材，并按 [素材工具目录](tools/) 中相应生成脚本的要求设置输入路径。在项目根目录运行：
 
@@ -47,7 +46,7 @@ python tools/build_asset_pack.py
 
 默认输出为 `build/astrum-art.zip`。资源包按素材类型分开打包（`astrum-art.zip` 图标与立绘、`astrum-audio.zip` 音频、`astrum-models.zip` 实体建模），只生成有内容的那些——目前只有美术包。已有生成好的贴图时，可使用 `--skip-generators` 跳过生成步骤。打包选项见[资源包脚本](tools/build_asset_pack.py)。
 
-当前**没有任何实体动画**。依赖里的 GeckoLib 只服务一个尚未启用的占位演出实体，资源中也只有姬塔一套模型与动作；更根本的原因是原作没有可复用的 3D 模型或骨骼数据，卡面是无法驱动骨骼的 2D 立绘，所以逐角色动画需要自行建模。游戏内现在的演出是 2D 的：必杀切入图与粒子。
+当前**没有任何 3D 实体动画**；游戏内现在的演出是 2D 切入图与粒子。原作没有可复用的 3D 模型或骨骼数据，因此模组不再依赖 GeckoLib。
 
 ## 用数据包添加角色
 
@@ -63,10 +62,10 @@ python tools/build_asset_pack.py
 .\gradlew.bat build
 ```
 
-当前版本的模组产物为 `build/libs/astrum-0.1.0.jar`。只运行单元测试时使用 `.\gradlew.bat test`。首次构建需要下载依赖，包括来自 `dl.cloudsmith.io` 的 GeckoLib。如需代理，请在个人 Gradle 配置中设置；项目没有预设本机代理。游戏内的检查项目见[验收清单](docs/acceptance-checklist.md)。
+当前版本的模组产物为 `build/libs/astrum-0.1.0.jar`。只运行单元测试时使用 `.\gradlew.bat test`。如需代理，请在个人 Gradle 配置中设置；项目没有预设本机代理。游戏内的检查项目见[验收清单](docs/acceptance-checklist.md)。
 
 ## 鸣谢与授权
 
-原作及角色美术来自 [Cygames《公主连结！Re:Dive》](https://priconne-redive.jp/)。素材整理参考[干炸里脊资源站](https://redive.estertion.win/)，数值参考 [RediveData](https://github.com/KiruyaMomochi/RediveData) 和[萌娘百科](https://zh.moegirl.org.cn/)。项目使用 [NeoForge](https://neoforged.net/)、[ModDevGradle](https://github.com/neoforged/ModDevGradle) 和 [GeckoLib](https://github.com/bernie-g/geckolib)，并使用 [DeepSeek](https://www.deepseek.com/) 辅助开发。项目横幅与部分必杀特效由 [OpenAI](https://openai.com/) 工具生成；角色立绘、头像及取自原作的粒子素材不属于这一类。
+原作及角色美术来自 [Cygames《公主连结！Re:Dive》](https://priconne-redive.jp/)。素材整理参考[干炸里脊资源站](https://redive.estertion.win/)，数值参考 [RediveData](https://github.com/KiruyaMomochi/RediveData) 和[萌娘百科](https://zh.moegirl.org.cn/)。项目使用 [NeoForge](https://neoforged.net/) 和 [ModDevGradle](https://github.com/neoforged/ModDevGradle)，并使用 [DeepSeek](https://www.deepseek.com/) 辅助开发。项目横幅与部分必杀特效由 [OpenAI](https://openai.com/) 工具生成；角色立绘、头像及取自原作的粒子素材不属于这一类。
 
 本项目为非商业同人作品，未经 Cygames 或 Mojang Studios 授权或认可。源代码采用 [MIT 许可证](LICENSE)，该许可证不覆盖原作角色、美术或其他第三方素材。素材来源、使用范围及权利人联系方式见[版权与素材声明](NOTICE.md)。

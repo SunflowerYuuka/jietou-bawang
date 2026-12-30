@@ -231,9 +231,6 @@ public final class ServerConfig {
         /** Ceiling on what one receiver can gain from {@code area_charge} per second. */
         public final ModConfigSpec.DoubleValue areaChargeReceiveCapPerSecond;
 
-        /** Concurrent showcase-entity limit; beyond it damage still lands, no entity spawns. */
-        public final ModConfigSpec.IntValue maxActiveShowcaseEntities;
-
         private MultiplayerOptions(ModConfigSpec.Builder builder) {
             builder.push("multiplayer");
             allyMode = builder
@@ -245,9 +242,6 @@ public final class ServerConfig {
             areaChargeReceiveCapPerSecond = builder
                     .comment(" 每个接收者每秒从 area_charge 获得的上限")
                     .defineInRange("areaChargeReceiveCapPerSecond", DEFAULT_RECEIVE_CAP_PER_SECOND, 0.0, 100.0);
-            maxActiveShowcaseEntities = builder
-                    .comment(" 同世界演出实体上限，超限只结算伤害不生成实体")
-                    .defineInRange("maxActiveShowcaseEntities", 8, 0, 256);
             builder.pop();
         }
     }

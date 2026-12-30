@@ -11,7 +11,7 @@ import com.astrum.pcrd.impl.growth.GrowthEvents;
 import com.astrum.pcrd.impl.item.AstrumItems;
 import com.astrum.pcrd.impl.network.AstrumNetwork;
 import com.astrum.pcrd.impl.registry.CharacterRegistry;
-import com.astrum.pcrd.impl.showcase.ShowcaseTypes;
+import com.astrum.pcrd.impl.ub.EffectsOnlySink;
 import com.astrum.pcrd.impl.ub.UbParticles;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -33,7 +33,7 @@ public final class Astrum {
         Attachments.register(modBus);
         AstrumItems.register(modBus);
         AstrumNetwork.register(modBus);
-        ShowcaseTypes.register(modBus);
+        EffectsOnlySink.install();
         UbParticles.register(modBus);
         CombatEvents.register();
         GrowthEvents.register();

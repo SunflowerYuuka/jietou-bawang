@@ -170,49 +170,6 @@ class EffectsOnlySinkTest {
     }
 
     /**
-     * The install path ({@code ShowcaseTypes}) does not reach {@code ShowcaseManager} either.
-     *
-     * <p>{@code ShowcaseManager.installEntitySink()} is the documented switch back, and it must be
-     * <b>called by nobody</b> in the shipped build. Asserting it here means flipping the entity on again
-     * cannot happen by accident — the task that does it will also have to change this test, on purpose.
-     */
-    @Test
-    void theRegistrationPathDoesNotInstallTheEntitySink() throws IOException {
-        Class<?> showcaseTypes = null;
-        try {
-            showcaseTypes = Class.forName("com.astrum.pcrd.impl.showcase.ShowcaseTypes");
-        } catch (ClassNotFoundException e) {
-            throw new AssertionError("ShowcaseTypes must still exist: the entity type stays registered",
-                    e);
-        }
-        String constantPool = classFileText(showcaseTypes);
-        assertTrue(constantPool.contains("showcase/ShowcaseEntity")
-                        || constantPool.contains("ShowcaseEntity"),
-                "sanity: this is the file that registers the entity type, so it must name it");
-        assertFalse(constantPool.contains("ShowcaseManager"),
-                "ShowcaseTypes must install EffectsOnlySink, not the entity sink");
-    }
-
-    /**
-     * The retained entity sink is still a {@link ShowcaseSink} with a working switch-back entry point.
-     *
-     * <p>The task's constraint is that the entity code must stay <b>compilable and registrable</b>; this
-     * asserts the one API a later task will call rather than trusting a comment. Reflection rather than a
-     * direct call, so the test itself does not become the thing that installs it.
-     */
-    @Test
-    void theEntitySinkIsRetainedWithASwitchBackEntryPoint() throws Exception {
-        Class<?> manager = Class.forName("com.astrum.pcrd.impl.showcase.ShowcaseManager");
-        assertTrue(ShowcaseSink.class.isAssignableFrom(manager),
-                "ShowcaseManager must still implement ShowcaseSink: that interface is the swap");
-        var install = manager.getMethod("installEntitySink");
-        assertNotNull(install, "the documented way back must exist");
-        assertTrue(java.lang.reflect.Modifier.isStatic(install.getModifiers()),
-                "it is installed once, statically — the same shape the shipped path uses");
-        assertEquals(void.class, install.getReturnType());
-    }
-
-    /**
      * The placeholder and the shipped sink are different objects, so a test that installs nothing cannot
      * silently pass as if the real sink were running.
      */

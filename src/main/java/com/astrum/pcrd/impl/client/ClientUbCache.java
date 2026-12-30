@@ -55,6 +55,11 @@ public final class ClientUbCache {
         latest = payload;
     }
 
+    /** Resets the cache to its fresh default when the client disconnects from a world or server. */
+    public static void clear() {
+        latest = new ChargeSyncPayload(0.0f, java.util.Map.of());
+    }
+
     /** {@return the last state the server pushed, never {@code null}} */
     public static ChargeSyncPayload latest() {
         return latest;

@@ -7,6 +7,7 @@ import com.astrum.pcrd.api.v1.UbSegment;
 import com.astrum.pcrd.api.v1.UbTier;
 import com.astrum.pcrd.impl.combat.AllyCandidates;
 import com.astrum.pcrd.impl.combat.AllyMode;
+import com.astrum.pcrd.impl.combat.AllySelector;
 import com.astrum.pcrd.impl.combat.LandedHit;
 import com.astrum.pcrd.impl.combat.WarnOnce;
 import com.astrum.pcrd.impl.effect.AreaBuffs;
@@ -121,8 +122,9 @@ import org.jetbrains.annotations.Nullable;
  * the tier's {@code damage} is applied verbatim and why that is the correct reading of spec §5.4/§6.2
  * rather than an omission — and note that the same §5.4 exclusion is why {@code TieredEffects} is called
  * with a magnitude multiplier of {@code 1.0} here, while a hook passes its own composed one.
- * {@code teamChargeBonus} is still unimplemented, and is left visible in the schema rather than silently
- * dropped.
+ * {@code teamChargeBonus} is settled alongside the other party effects through {@link AllySelector} and
+ * {@link UbCharge}, so a pack that declares an ally charge bonus on an ultimate gets real charge rather
+ * than a display-only number.
  */
 @ApiStatus.Internal
 public final class UbDamageSettlement {
@@ -621,6 +623,51 @@ public final class UbDamageSettlement {
                 Astrum.LOGGER.error("astrum: applying the {} of {} threw; the cast's damage and its other "
                         + "effects are unaffected", effect.type(), characterId, e);
             }
+        }
+        settleTeamChargeBonus(caster, characterId, tier);
+    }
+
+    /**
+     * {@return the usable team charge bonus on {@code tier}, or {@code 0.0} when absent or non-positive}
+     *
+     * <p>Pure helper so non-positive / NaN / infinite datapack values degrade to zero without touching a
+     * world, matching the guard used by the other numeric channels.
+     */
+    static double teamChargeBonusOf(UbTier tier) {
+        if (tier == null || tier.teamChargeBonus().isEmpty()) {
+            return 0.0;
+        }
+        double bonus = tier.teamChargeBonus().getAsDouble();
+        return bonus > 0.0 && Double.isFinite(bonus) ? bonus : 0.0;
+    }
+
+    /**
+     * Credits {@link UbTier#teamChargeBonus()} to allies within the default party reach, excluding the
+     * caster (whose gauge was just spent by this ultimate). Uses the single {@link AllySelector} and
+     * {@link UbCharge} paths.
+     */
+    private static void settleTeamChargeBonus(ServerPlayer caster, ResourceLocation characterId,
+            UbTier tier) {
+        double bonus = teamChargeBonusOf(tier);
+        if (!(bonus > 0.0)) {
+            return;
+        }
+        try {
+            double reach = AreaBuffs.radiusFor(OptionalDouble.empty());
+            AllyCandidates.Pool pool = AllyCandidates.around(caster);
+            int credited = 0;
+            for (AllySelector.Candidate candidate : AllySelector.select(pool.candidates(),
+                    caster.getUUID(), AllyCandidates.configuredMode(), reach, false)) {
+                ServerPlayer receiver = pool.players().get(candidate.id());
+                if (receiver != null && UbCharge.apply(receiver, characterId, bonus)) {
+                    credited++;
+                }
+            }
+            Astrum.LOGGER.debug("astrum: UB {} teamChargeBonus +{} credited {} of {} player(s) within {} blocks",
+                    characterId, bonus, credited, pool.size(), reach);
+        } catch (RuntimeException e) {
+            Astrum.LOGGER.error("astrum: UB {} teamChargeBonus threw; the cast's damage and other effects "
+                    + "are unaffected", characterId, e);
         }
     }
 

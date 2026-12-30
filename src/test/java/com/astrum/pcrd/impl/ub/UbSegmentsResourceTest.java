@@ -108,11 +108,22 @@ class UbSegmentsResourceTest {
     /**
      * <b>The characters that never wrote a clause list still write none</b> — which is what keeps them on the
      * shorthand path, and therefore unchanged.
+     *
+     * <p>望's 6★ UB is the one half-clause case: her 5★ UB has no enemy target (party buffs + taunt only), while
+     * her 6★ UB stuns every enemy in radius 6.0 with 0 damage — which requires an effect-only {@link UbSegment}
+     * because tier-level victim effects only fire when {@code hurt()} lands.
      */
     @Test
     void onlyTheClauseCharactersDeclareClauses() throws Exception {
         for (String id : IDS) {
-            for (UbTier tier : tiers(id)) {
+            CharacterDef def = load(id);
+            if ("nozomi".equals(id)) {
+                assertTrue(def.ub().base().segments().isEmpty(), "nozomi 5★ UB has no enemy clauses");
+                assertEquals(1, def.ub().enhanced().segments().size(),
+                        "nozomi 6★ UB uses one effect-only AoE panic clause so 0-damage stun actually fires");
+                continue;
+            }
+            for (UbTier tier : List.of(def.ub().base(), def.ub().enhanced())) {
                 if (CLAUSE_CHARACTERS.contains(id)) {
                     assertTrue(!tier.segments().isEmpty(), id + " spells its damage as clauses");
                 } else {
@@ -241,6 +252,28 @@ class UbSegmentsResourceTest {
         assertSegment(clause(enhanced, 2), UbTargetRule.NEAREST, null, null);
         assertEffect(clause(enhanced, 1), EffectType.PULL, 3);
         assertEffect(clause(enhanced, 2), EffectType.KNOCKBACK, 1);
+    }
+
+    @Test
+    void sarenBlastsEveryoneInRadiusOnBothTiersWithLostHealthScaling() throws Exception {
+        CharacterDef saren = load("saren");
+        assertSegments(saren.ub().base(), new double[] {6.0},
+                new UbTargetRule[] {UbTargetRule.ALL_IN_RADIUS}, new double[] {7.0});
+        assertEquals(4.0, clause(saren.ub().base(), 0).lostHealthBonus().orElseThrow(), 1e-9);
+        assertSegments(saren.ub().enhanced(), new double[] {10.0},
+                new UbTargetRule[] {UbTargetRule.ALL_IN_RADIUS}, new double[] {9.0});
+        assertEquals(50.0, clause(saren.ub().enhanced(), 0).lostHealthBonus().orElseThrow(), 1e-9);
+    }
+
+    @Test
+    void nozomiEnhancedUltimateStunsAllInRadiusWithoutDealingDamage() throws Exception {
+        CharacterDef nozomi = load("nozomi");
+        UbTier enhanced = nozomi.ub().enhanced();
+        assertSegment(clause(enhanced, 0), UbTargetRule.ALL_IN_RADIUS, 6.0, null);
+        assertEffect(clause(enhanced, 0), EffectType.PANIC, 1);
+        assertEquals(1.5, clause(enhanced, 0).effects().get(0).params().seconds().orElseThrow(), 1e-9);
+        assertTrue(enhanced.effects().stream().noneMatch(e -> e.scope() == UbEffect.Scope.VICTIM),
+                "tier-level victim effects never fire on a 0-damage UB; the stun must live on the effect-only clause");
     }
 
     /**

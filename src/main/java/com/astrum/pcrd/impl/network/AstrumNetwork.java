@@ -31,6 +31,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -156,6 +157,7 @@ public final class AstrumNetwork {
         modBus.addListener(RegisterPayloadHandlersEvent.class, AstrumNetwork::onRegisterPayloads);
         NeoForge.EVENT_BUS.addListener(PlayerTickEvent.Post.class, AstrumNetwork::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, AstrumNetwork::onLoggedOut);
+        NeoForge.EVENT_BUS.addListener(ServerStoppingEvent.class, AstrumNetwork::onServerStopping);
     }
 
     private static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
@@ -380,6 +382,18 @@ public final class AstrumNetwork {
         LAST_SENT.remove(event.getEntity().getUUID());
         LAST_PARTY.remove(event.getEntity().getUUID());
         LAST_ROSTER.remove(event.getEntity().getUUID());
+    }
+
+    /** Defence-in-depth cleanup so no per-session sync diff survives into a new world after a forced stop. */
+    private static void onServerStopping(ServerStoppingEvent event) {
+        clearSessionState();
+    }
+
+    /** Clears all server-side sync diff tables; package-private so tests can verify reset hygiene. */
+    static void clearSessionState() {
+        LAST_SENT.clear();
+        LAST_PARTY.clear();
+        LAST_ROSTER.clear();
     }
 
     /**

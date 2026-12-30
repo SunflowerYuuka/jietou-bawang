@@ -314,17 +314,6 @@ class UbDamageTest {
         }
     }
 
-    /** The strike must come before the despawn, or the fallback would settle every cast. */
-    @Test
-    void theStrikeFramePrecedesTheDespawnForEveryShippedClip() {
-        for (String clip : com.astrum.pcrd.impl.showcase.ShowcaseEntity.SHIPPED_CLIPS) {
-            int length = com.astrum.pcrd.impl.showcase.ShowcaseManager.castAnimationTicks();
-            assertTrue(UbDamage.strikeTick(length)
-                            < length + com.astrum.pcrd.impl.showcase.ShowcaseLifetime.DESPAWN_GRACE_TICKS,
-                    clip + ": the strike must land while the clip is still playing");
-        }
-    }
-
     // ------------------------------------------------------------------ what the plan ignores
 
     /**

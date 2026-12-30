@@ -418,10 +418,7 @@ public final class BookText {
     /** Growth view line: already at the last affection tier. */
     public static final String KEY_GROWTH_MAX = "astrum.book.growth.max";
 
-    /** Growth view entry point when a dish handler is installed. */
-    public static final String KEY_FEED_AVAILABLE = "astrum.book.feed.available";
-
-    /** Growth view entry point when no dish handler is installed yet: the route, as text. */
+    /** Growth view feeding hint: hold a dish and right-click. */
     public static final String KEY_FEED_ROUTE = "astrum.book.feed.route";
 
     /** A grid cell whose character the loaded pack no longer defines. */
@@ -450,7 +447,7 @@ public final class BookText {
                 KEY_BOARD_PARTY, KEY_BOARD_SKILLS, KEY_BOARD_HINT, KEY_BOARD_GROWTH,
                 KEY_SECTION_ROSTER, KEY_SECTION_PARTY, KEY_SECTION_GROWTH, KEY_ROSTER_EMPTY, KEY_PARTY_HINT, KEY_GROWTH_NONE, KEY_GROWTH_LEVEL,
                 KEY_GROWTH_EXP, KEY_GROWTH_AFFECTION, KEY_GROWTH_NEXT, KEY_GROWTH_MAX,
-                KEY_FEED_AVAILABLE, KEY_FEED_ROUTE, KEY_UNKNOWN_CHARACTER, KEY_REFUSED,
+                KEY_FEED_ROUTE, KEY_UNKNOWN_CHARACTER, KEY_REFUSED,
                 KEY_SECTION_SKILLS, KEY_SKILLS_EMPTY,
                 // Task 40: the skill-detail page. The button, its heading, its footer, the two rung markers
                 // and the numbers panel's per-parameter labels.

@@ -41,6 +41,7 @@ public final class RefusalFeedback {
         return switch (reason) {
             case NOT_CHARGED -> 0.60f;
             case COOLDOWN -> 0.75f;
+            case PANICKING -> 0.50f;
             case SLOT_EMPTY -> 0.45f;
             case CHARACTER_UNKNOWN -> 0.35f;
             case SLOT_OUT_OF_RANGE -> 0.30f;

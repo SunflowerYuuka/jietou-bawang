@@ -7,7 +7,6 @@ import com.astrum.pcrd.impl.growth.GrowthText;
 import com.astrum.pcrd.impl.item.AstrumCreativeTab;
 import com.astrum.pcrd.impl.item.CharacterCardItem;
 import com.astrum.pcrd.impl.party.BookText;
-import com.astrum.pcrd.impl.showcase.ShowcaseTypes;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -115,10 +114,6 @@ class LangParityTest {
         // the victim, where the player reads it in the effect bar — so a missing translation is a raw key
         // on exactly the surface the debuff exists for.
         keys.add(com.astrum.pcrd.impl.effect.AttackBuffs.DEFENCE_DOWN_NAME_KEY);
-        // The 演出 entity's display name. Vanilla reads a name key per entity type; the showcase is not
-        // pickable so no player normally sees it, but a rename that left one file behind would still be
-        // a raw key on the /data and death-message surfaces.
-        keys.add(ShowcaseTypes.LANG_KEY);
         return Set.copyOf(keys);
     }
 

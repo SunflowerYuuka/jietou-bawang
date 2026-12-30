@@ -111,7 +111,6 @@ class ConfigDefaultsTest {
         assertEquals("ALL_PLAYERS", toml.get("multiplayer.allyMode"));
         assertEquals(20, toml.<Number>get("multiplayer.areaChargePairCooldownTicks").intValue());
         assertEquals(6.0, toml.<Number>get("multiplayer.areaChargeReceiveCapPerSecond").doubleValue(), 1e-9);
-        assertEquals(8, toml.<Number>get("multiplayer.maxActiveShowcaseEntities").intValue());
 
         assertEquals(100, toml.<Number>get("balance.stackTtlTicks").intValue());
         assertEquals(40, toml.<Number>get("balance.comboWindowTicks").intValue());
@@ -201,8 +200,7 @@ class ConfigDefaultsTest {
                 "ub.ubChargePerSecond",
                 "multiplayer.allyMode",
                 "multiplayer.areaChargePairCooldownTicks",
-                "multiplayer.areaChargeReceiveCapPerSecond",
-                "multiplayer.maxActiveShowcaseEntities"),
+                "multiplayer.areaChargeReceiveCapPerSecond"),
                 leafKeys(writtenDefaults(ServerConfig.SPEC)));
     }
 

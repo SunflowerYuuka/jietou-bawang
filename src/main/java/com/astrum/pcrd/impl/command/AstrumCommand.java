@@ -167,7 +167,7 @@ public final class AstrumCommand {
             KEY_TUNE_REPORT, KEY_TUNE_REJECTED, KEY_TUNE_RESET,
             reasonKey(CastGate.Reason.SLOT_OUT_OF_RANGE), reasonKey(CastGate.Reason.SLOT_EMPTY),
             reasonKey(CastGate.Reason.CHARACTER_UNKNOWN), reasonKey(CastGate.Reason.NOT_CHARGED),
-            reasonKey(CastGate.Reason.COOLDOWN));
+            reasonKey(CastGate.Reason.COOLDOWN), reasonKey(CastGate.Reason.PANICKING));
 
     private AstrumCommand() {
     }

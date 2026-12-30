@@ -1,6 +1,7 @@
 package com.astrum.pcrd.impl.client;
 
 import com.astrum.pcrd.Astrum;
+import com.astrum.pcrd.api.v1.AstrumApi;
 import com.astrum.pcrd.impl.InternalIds;
 import com.astrum.pcrd.impl.attach.Party;
 import com.astrum.pcrd.impl.network.UbCastPayload;
@@ -18,6 +19,7 @@ import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.GatherEffectScreenTooltipsEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
@@ -192,7 +194,6 @@ public final class ClientEvents {
         // installs the art pack and presses F3+T keeps seeing placeholders until they restart the game.
         modBus.addListener(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent.class,
                 ClientEvents::onRegisterReloadListeners);
-        ShowcaseRenderer.register(modBus);
         UbParticleProviders.register(modBus);
         // The party effects' visible half: avatar icons in vanilla's effect HUD/inventory and the
         // skill name in the inventory list and its tooltip. Client-only, so registered here.
@@ -222,6 +223,7 @@ public final class ClientEvents {
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Pre.class, ClientEvents::onClientTickPre);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, ClientEvents::onClientTick);
         NeoForge.EVENT_BUS.addListener(ScreenEvent.Opening.class, ClientEvents::onScreenOpening);
+        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, ClientEvents::onClientLoggingOut);
         Astrum.LOGGER.info(
                 "astrum: client UB input wired (cast key {} / preset wheel key {}, threshold {} ms, both overlays on GUI layers, config screen on {})",
                 ClientKeyBindings.UB_CAST_KEY, ClientKeyBindings.UB_PRESET_KEY,
@@ -734,6 +736,32 @@ public final class ClientEvents {
         }
         PacketDistributor.sendToServer(new UbCastPayload(slot));
         Astrum.LOGGER.debug("astrum: UB cast requested for slot {}", slot);
+    }
+
+    /**
+     * Drops every client-side session cache when leaving a world or disconnecting from a remote server.
+     *
+     * <p>In single-player {@code ServerStoppedEvent} already unbinds {@link AstrumApi} after the integrated
+     * server finishes shutting down; on a remote server that event never fires on the client, so unbinding
+     * here keeps {@link AstrumApi#characters()} empty on the main menu as its contract promises.
+     */
+    private static void onClientLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        boolean remote = Minecraft.getInstance().getSingleplayerServer() == null;
+        resetClientSession(remote);
+    }
+
+    /** Clears every client-side cache and overlay state; package-private so unit tests can drive it directly. */
+    static void resetClientSession(boolean unbindRegistry) {
+        closeOverlay("disconnect");
+        ClientUbCache.clear();
+        ClientPartyCache.clear();
+        ClientRosterCache.clear();
+        ClientCastFeedback.clear();
+        ClientBookFeedback.clear();
+        WheelPreset.reset();
+        if (unbindRegistry) {
+            AstrumApi.unbind();
+        }
     }
 
     /** {@return a monotonic millisecond clock, immune to the user changing the system time} */

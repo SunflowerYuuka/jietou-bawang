@@ -52,7 +52,7 @@ def _dump_root() -> str:
 
     这里原来写的是一个绝对路径（维护者本机的盘符），既泄露了本机布局，也让脚本在别人的机器上必然失效。
     """
-    return os.environ.get("ASTRUM_DUMP", os.path.join("..", ".."))
+    return os.environ.get("ASTRUM_DUMP", os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 
 #: The unpacked official PCR art; not part of the repository.

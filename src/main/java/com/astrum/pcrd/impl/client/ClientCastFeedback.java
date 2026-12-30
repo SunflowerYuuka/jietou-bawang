@@ -47,6 +47,11 @@ public final class ClientCastFeedback {
         latest = new Refusal(payload.reason(), gameTime);
     }
 
+    /** Forgets the last refusal when the client disconnects from a world or server. */
+    public static void clear() {
+        latest = null;
+    }
+
     /**
      * {@return the last refusal <b>with its timestamp</b> if it happened within {@code windowTicks}}
      *

@@ -48,4 +48,9 @@ public final class WheelPreset {
         }
         WheelPreset.slot = slot;
     }
+
+    /** Restores the default slot (0) when the client disconnects from a world or server. */
+    public static void reset() {
+        slot = DEFAULT_SLOT;
+    }
 }

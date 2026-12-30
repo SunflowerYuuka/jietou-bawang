@@ -23,7 +23,7 @@ from PIL import Image
 
 def _dump_root() -> str:
     """素材提取目录的根。用 ASTRUM_DUMP 指向你自己机器上的位置，默认取仓库上两级。"""
-    return os.environ.get("ASTRUM_DUMP", os.path.join("..", ".."))
+    return os.environ.get("ASTRUM_DUMP", os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 
 SRC = Path(_dump_root(), "assets", "pcr", "card", "full", "105761.webp")

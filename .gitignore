@@ -41,14 +41,6 @@ __pycache__/
 # 保留在仓库里的是**纯自产**贴图（程序绘制的图标、符文、UI 底色等），它们不依赖官方资源，
 # 所以即使不跑脚本，mod 也能加载（美术会退化成占位/纯色，但不会崩）。
 
-# 效果贴图：**AI 生成**的原始图经 tools/fx_from_ai.py / prepare_textures.py 转成 alpha 叠加图。
-# 注意与下面的粒子图集区分：那两张是从**官方**特效集切的，来源不同，理由也不同。
-/src/main/resources/assets/astrum/textures/effect/ub_burst.png
-/src/main/resources/assets/astrum/textures/effect/ub_flare.png
-/src/main/resources/assets/astrum/textures/effect/ub_strike.png
-/src/main/resources/assets/astrum/textures/effect/ub_slash.png
-/src/main/resources/assets/astrum/textures/effect/ub_shockwave.png
-
 # 粒子图集：从官方特效图集切出
 /src/main/resources/assets/astrum/textures/particle/ub_mote.png
 /src/main/resources/assets/astrum/textures/particle/ub_spark.png
@@ -62,11 +54,7 @@ __pycache__/
 # 角色立绘：官方 still_unit_*
 /src/main/resources/assets/astrum/textures/gui/still/**
 
-# 大招切入立绘：官方 6★ 卡面 card/full/105761
-/src/main/resources/assets/astrum/textures/gui/ub_cutin_djeeta.png
-
 # 技能图标：官方 icon_skill_*（攻击提升全部 = 3001，自buff = 3010 + 边框色，stack = 3015）
-/src/main/resources/assets/astrum/textures/gui/skill/**
 /src/main/resources/assets/astrum/textures/gui/skillicon/**
 # task 52 的例外，写在这里以免下一个人以为漏了：雪菲的特殊技能1「冰龙之印」的图标**不是**官方图 ——
 # bwiki 的「技能图标」文件夹里没有特殊技能的图标（只有 EX / UB / 技能1 / 技能2）。它是自绘的
@@ -114,9 +102,6 @@ __pycache__/
 /src/main/resources/assets/astrum/textures/item/character_card.png
 # 记忆结晶与选择券：自绘（tools/gen_token_texture.py），随其它派生贴图一并外置
 /src/main/resources/assets/astrum/textures/item/memory_token.png
-# 轮盘底板：AI 生成后用 prepare_textures.py 加工（也是经由内容生成流程，一并外置以示一致）
-/src/main/resources/assets/astrum/textures/gui/wheel_plate.png
-/src/main/resources/assets/astrum/textures/gui/ub_frame.png
 
 # 设计文档：随时更新，只在本机，不上传
 /DESIGN.md

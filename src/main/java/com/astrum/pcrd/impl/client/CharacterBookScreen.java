@@ -5,7 +5,6 @@ import com.astrum.pcrd.api.v1.AstrumApi;
 import com.astrum.pcrd.api.v1.CharacterDef;
 import com.astrum.pcrd.api.v1.EffectType;
 import com.astrum.pcrd.impl.attach.Party;
-import com.astrum.pcrd.impl.growth.DishFeedHook;
 import com.astrum.pcrd.impl.growth.GrowthFacts;
 import com.astrum.pcrd.impl.network.PartyEditPayload;
 import com.astrum.pcrd.impl.network.RosterSyncPayload;
@@ -41,7 +40,7 @@ import org.jetbrains.annotations.Nullable;
  *       slots, because the request the client sends is a <em>move</em> and the server applies it through
  *       {@code Party.with}, which empties the old slot.</li>
  *   <li><b>③ 养成</b> — the selected character's level, experience bar, affection progress and the
- *       feeding entry point ({@link DishFeedHook} until Task 15 installs a handler).</li>
+ *       feeding hint (hold a dish and right-click).</li>
  * </ul>
  *
  * <p>The front page shows the same five slots and the same ③ as a <b>summary</b> — one row of portraits, the
@@ -780,17 +779,9 @@ public final class CharacterBookScreen extends Screen {
                     column.nextTierLine(), COLOR_DIM);
         }
 
-        // The feeding entry point: a working action once a dish handler is installed, otherwise the route
-        // the spec itself gives (§6.2: hold a dish, right-click). Never a dead button.
-        boolean feedable = DishFeedHook.available();
-        BookLayout.Box feed = column.feedEntry();
-        if (feedable) {
-            graphics.fill(feed.x(), feed.y(), feed.right(), feed.bottom(), BookPalette.slotFilled());
-            graphics.fill(feed.x(), feed.y(), feed.right(), feed.y() + 1, colorAccent());
-            drawClipped(graphics, Component.translatable(BookText.KEY_FEED_AVAILABLE), feed, COLOR_TEXT);
-        } else {
-            drawClipped(graphics, Component.translatable(BookText.KEY_FEED_ROUTE), feed, COLOR_DIM);
-        }
+        // The feeding hint: hold a dish and right-click (spec §6.2).
+        drawClipped(graphics, Component.translatable(BookText.KEY_FEED_ROUTE), column.feedEntry(),
+                COLOR_DIM);
 
         if (withSkillsEntry) {
             drawSkillsEntry(graphics, definition, mouseX, mouseY);
@@ -1503,10 +1494,6 @@ public final class CharacterBookScreen extends Screen {
         OptionalInt slot = layout.slotAt(mouseX, mouseY);
         if (slot.isPresent()) {
             onSlotClicked(slot.getAsInt(), button);
-            return true;
-        }
-        if (DishFeedHook.available() && selected != null && layout.feedEntry().contains(mouseX, mouseY)) {
-            DishFeedHook.sink().ifPresent(sink -> sink.feed(selected));
             return true;
         }
         if (button == 0 && selected != null && layout.skillsEntry().contains(mouseX, mouseY)) {

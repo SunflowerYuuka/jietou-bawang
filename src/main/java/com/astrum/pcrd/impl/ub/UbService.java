@@ -13,6 +13,7 @@ import com.astrum.pcrd.impl.attach.UbState;
 import com.astrum.pcrd.impl.combat.SecondRotationRuntime;
 import com.astrum.pcrd.impl.combat.WarnOnce;
 import com.astrum.pcrd.impl.config.ServerConfig;
+import com.astrum.pcrd.impl.effect.PanicControl;
 import com.astrum.pcrd.impl.effect.SkillEntryBuffs;
 import java.util.Optional;
 import net.minecraft.core.Registry;
@@ -122,7 +123,10 @@ public final class UbService {
                 // wheel-wide deadline. A character the pack no longer defines has no meaningful deadline
                 // (she cannot be cast at all, and CHARACTER_UNKNOWN is reported before the gauge or the
                 // cooldown are even looked at), so she reads as ready rather than borrowing somebody else's.
-                state.cooldownOf(characterId).endTick());
+                state.cooldownOf(characterId).endTick(),
+                // Panic refuses player actions — casting an ultimate is one, and PanicControl is the single
+                // predicate (it already honours ControlImmunity).
+                PanicControl.isPanicking(player));
 
         // The decision and the state it pays: a refusal means nothing is written at all.
         UbTransaction.Outcome outcome = UbTransaction.decide(facts,

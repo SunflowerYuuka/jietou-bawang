@@ -75,6 +75,13 @@ public final class ClientRosterCache {
         }
     }
 
+    /** Resets the cache and any partial multi-part reassembly when the client disconnects. */
+    public static synchronized void clear() {
+        latest = RosterSyncPayload.EMPTY;
+        assembled.clear();
+        nextPart = 0;
+    }
+
     /** {@return the last book the server pushed, never {@code null}} */
     public static RosterSyncPayload latest() {
         return latest;

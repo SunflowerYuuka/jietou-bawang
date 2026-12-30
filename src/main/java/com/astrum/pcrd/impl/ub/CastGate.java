@@ -42,9 +42,16 @@ public final class CastGate {
      * @param nowTick   the current game time
      * @param cdEndTick the tick <b>that slot's own character's</b> cooldown ends, from
      *                  {@code UbState.cooldownOf(character).endTick()}; the end tick is already usable
+     * @param panicking whether the caster is currently silenced by panic ({@code PanicControl.isPanicking})
      */
     public record Facts(int slot, boolean occupied, boolean known, double charge, long nowTick,
-            long cdEndTick) {
+            long cdEndTick, boolean panicking) {
+
+        /** Convenience constructor for a non-panicking caster (every test that does not test panic). */
+        public Facts(int slot, boolean occupied, boolean known, double charge, long nowTick,
+                long cdEndTick) {
+            this(slot, occupied, known, charge, nowTick, cdEndTick, false);
+        }
     }
 
     /** Why a cast was refused. Each value maps to a distinct client-side shake/sound. */
@@ -65,15 +72,17 @@ public final class CastGate {
          * slot whose character is ready passes while this one is refused, and that is the intended
          * consequence of the human's request rather than a bug: see {@code UbState}'s javadoc.
          */
-        COOLDOWN
+        COOLDOWN,
+        /** The caster is panicking (controlled / unable to act) and cannot cast an ultimate. */
+        PANICKING
     }
 
     /**
      * {@return an empty optional when the cast may proceed, or the first problem found}
      *
-     * <p>Checks run in a fixed order — range, occupancy, definition, gauge, cooldown — so that when
-     * several fail at once the answer is stable and the UI agrees with the log. Any other order shows
-     * a cooldown shake to a player whose real problem is an empty slot.
+     * <p>Checks run in a fixed order — range, occupancy, definition, panic, gauge, cooldown — so that
+     * when several fail at once the answer is stable and the UI agrees with the log. Any other order
+     * shows a cooldown shake to a player whose real problem is an empty slot or active control.
      *
      * @param facts the resolved inputs
      */
@@ -86,6 +95,9 @@ public final class CastGate {
         }
         if (!facts.known()) {
             return Optional.of(Reason.CHARACTER_UNKNOWN);
+        }
+        if (facts.panicking()) {
+            return Optional.of(Reason.PANICKING);
         }
         if (!ChargeKernel.isFull(facts.charge())) {
             return Optional.of(Reason.NOT_CHARGED);
