@@ -1,20 +1,24 @@
 modLoader = "javafml"
 loaderVersion = "${loader_version_range}"
 license = "${mod_license}"
+issueTrackerURL = "https://github.com/SunflowerYuuka/jietou-bawang/issues"
 
 [[mods]]
 modId = "${mod_id}"
 version = "${mod_version}"
 displayName = "${mod_name}"
+authors = "${mod_authors}"
+displayURL = "https://github.com/SunflowerYuuka/jietou-bawang"
 # The Mods-list banner. NeoForge resolves this against the JAR ROOT (ModListScreen ->
 # PackResources#getRootResource), not against assets/, so processResources copies
 # assets/astrum/textures/logo.png to the root at build time; the committed file stays in one place.
 logoFile = "logo.png"
-description = '''接头霸王（Astrum）是《公主连结！Re:Dive》的非官方同人模组：收集角色卡，编成最多五人的队伍，
-在战斗中使用各角色的技能与必杀技（UB）。包含 22 名角色，并支持用数据包添加自定义角色。
+description = '''接头霸王（Astrum）是《公主连结！Re:Dive》的非官方同人模组：
+收集角色卡并在兰德索尔角色册中编成最多 5 人小队，通过料理培养好感、解锁六星强化与满好感角色专武，
+在战斗中触发多角色技能与 3D 日系光效必杀技（UB），并拥有独立公会之家与防破坏自愈公会战战场。
 
-本模组**不包含任何原作美术资源**：角色头像、立绘与技能图标来自配套资源包，或由玩家用仓库内的
-脚本从自己合法持有的素材生成。缺少贴图时界面显示占位图，不影响运行。'''
+内置 22 名角色、22 把永恒不朽角色专武及全套原创自绘贴图，开箱即玩；同时完全支持外部资源包覆写与
+数据包自定义扩展角色与专武。安装 Curios API 可解锁角色专武专属槽位与防剥离守护。'''
 
 [[dependencies.${mod_id}]]
 modId = "neoforge"
@@ -32,6 +36,13 @@ modId = "minecraft"
 type = "required"
 versionRange = "${minecraft_version_range}"
 ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "curios"
+type = "optional"
+versionRange = "[9.0.0,)"
+ordering = "AFTER"
 side = "BOTH"
 
 [features.${mod_id}]
