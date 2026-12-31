@@ -53,12 +53,16 @@ public final class ServerConfig {
     /** {@code [world]} — Guildhouse islands, Clan Battle dimension, warmup, protection & sleep sync. */
     public static final WorldOptions WORLD;
 
+    /** {@code [weapon]} — signature weapon anti-strip and anti-silence protection toggles. */
+    public static final WeaponOptions WEAPON;
+
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         BALANCE = new BalanceOptions(builder);
         UB = new UbOptions(builder);
         MULTIPLAYER = new MultiplayerOptions(builder);
         WORLD = new WorldOptions(builder);
+        WEAPON = new WeaponOptions(builder);
         SPEC = builder.build();
     }
 
@@ -283,6 +287,30 @@ public final class ServerConfig {
             singlePlayerSleepRefresh = builder
                     .comment(" 多人联机友好睡眠：默认将睡眠比例设为 1%，并在公会之家入睡时同步推进主世界天数以刷新每日好感")
                     .define("singlePlayerSleepRefresh", true);
+            builder.pop();
+        }
+    }
+
+    /**
+     * {@code [weapon]} section: signature weapon protection toggles against external mod curio
+     * confiscation (anti-strip) and curio suppression/silence effects (anti-silence).
+     */
+    public static final class WeaponOptions {
+
+        /** Prevent external mods/bosses from forcibly unequipping or confiscating the signature weapon. */
+        public final ModConfigSpec.BooleanValue antiStrip;
+
+        /** Prevent external curio-silence/suppression effects from disabling signature weapon resonance & stats. */
+        public final ModConfigSpec.BooleanValue antiSilence;
+
+        private WeaponOptions(ModConfigSpec.Builder builder) {
+            builder.push("weapon");
+            antiStrip = builder
+                    .comment(" 专武防剥离：开启后，防止外部模组或 Boss（如亚波伦）在战斗中强制没收/脱下饰品栏中的角色专武；手动打开饰品界面仍可自由更换")
+                    .define("antiStrip", true);
+            antiSilence = builder
+                    .comment(" 专武防屏蔽：开启后，抵御外部模组的饰品沉默/封印效果（如七宗罪等），确保已装备专武的属性加成、技能/UB 共鸣与主动技正常生效")
+                    .define("antiSilence", true);
             builder.pop();
         }
     }

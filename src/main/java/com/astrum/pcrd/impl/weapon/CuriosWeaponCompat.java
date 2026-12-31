@@ -6,6 +6,7 @@ import java.lang.reflect.Method;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -114,11 +115,35 @@ public final class CuriosWeaponCompat {
     }
 
     /**
+     * {@return whether the player's Curios inventory & {@code astrum_weapon} slot handler are currently
+     * reachable (returns {@code false} if an external curio-silence mixin masks Curios API queries)}
+     */
+    public static boolean isSlotAccessible(LivingEntity entity) {
+        if (entity == null) {
+            return false;
+        }
+        ensureInit();
+        if (!available) {
+            return false;
+        }
+        try {
+            Object stacks = resolveDynamicStacks(entity);
+            if (stacks == null) {
+                return false;
+            }
+            return (Integer) getSlotsMethod.invoke(stacks) > 0;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
      * Soft-registers listeners on Curios's NeoForge game-bus events to block forced unequipping,
      * confiscation, and death-dropping of signature weapons when Curios is installed.
      */
     @SuppressWarnings("unchecked")
     public static void registerAntiStripListeners(
+            BooleanSupplier antiStripEnabled,
             Predicate<ServerPlayer> allowManualUnequip,
             BiConsumer<ServerPlayer, ItemStack> onForcedStrip) {
         ensureInit();
@@ -133,6 +158,9 @@ public final class CuriosWeaponCompat {
             Method cuGetEntity = canUnequipCls.getMethod("getEntity");
             Method cuSetResult = canUnequipCls.getMethod("setUnequipResult", TriState.class);
             NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, canUnequipCls, event -> {
+                if (!antiStripEnabled.getAsBoolean()) {
+                    return;
+                }
                 try {
                     Object stackObj = cuGetStack.invoke(event);
                     Object entityObj = cuGetEntity.invoke(event);
@@ -150,6 +178,9 @@ public final class CuriosWeaponCompat {
                     "top.theillusivec4.curios.api.event.CurioDropsEvent");
             Method cdGetDrops = dropsCls.getMethod("getDrops");
             NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, dropsCls, event -> {
+                if (!antiStripEnabled.getAsBoolean()) {
+                    return;
+                }
                 try {
                     Object dropsObj = cdGetDrops.invoke(event);
                     if (dropsObj instanceof Collection<?> drops) {
@@ -167,6 +198,9 @@ public final class CuriosWeaponCompat {
             Method ccGetTo = changeCls.getMethod("getTo");
             Method ccGetEntity = changeCls.getMethod("getEntity");
             NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, changeCls, event -> {
+                if (!antiStripEnabled.getAsBoolean()) {
+                    return;
+                }
                 try {
                     Object idObj = ccGetId.invoke(event);
                     if (!SLOT_ID.equals(idObj)) {

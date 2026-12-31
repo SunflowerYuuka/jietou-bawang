@@ -45,13 +45,23 @@ public final class WeaponResonance {
         return heldCharacterId(stack).flatMap(AstrumApi::weaponForCharacter);
     }
 
-    /** {@return the equipped signature weapon stack: Curios {@code astrum_weapon} slot when Curios is installed, else main hand} */
+    /** {@return the equipped signature weapon stack: Curios {@code astrum_weapon} slot when Curios is installed (with anti-silence anchor fallback), else main hand} */
     public static ItemStack equippedWeaponStack(Player player) {
         if (player == null) {
             return ItemStack.EMPTY;
         }
         if (CuriosWeaponCompat.isCuriosLoaded()) {
-            return CuriosWeaponCompat.getEquippedWeapon(player);
+            ItemStack live = CuriosWeaponCompat.getEquippedWeapon(player);
+            if (heldCharacterId(live).isPresent()) {
+                return live;
+            }
+            if (WeaponAntiStripGuard.isAntiSilenceEnabled()) {
+                ItemStack anchored = WeaponAntiStripGuard.anchoredWeapon(player);
+                if (heldCharacterId(anchored).isPresent()) {
+                    return anchored;
+                }
+            }
+            return ItemStack.EMPTY;
         }
         ItemStack main = player.getMainHandItem();
         return heldCharacterId(main).isPresent() ? main : ItemStack.EMPTY;

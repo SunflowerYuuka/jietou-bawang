@@ -1,9 +1,9 @@
 package com.astrum.pcrd.impl.weapon;
 
 import com.astrum.pcrd.Astrum;
+import com.astrum.pcrd.impl.config.ServerConfig;
 import com.astrum.pcrd.impl.item.AstrumDataComponents;
 import com.astrum.pcrd.impl.item.AstrumItems;
-import com.astrum.pcrd.impl.item.CharacterWeaponItem;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -16,6 +16,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.NeoForge;
@@ -66,8 +67,32 @@ public final class WeaponAntiStripGuard {
         NeoForge.EVENT_BUS.addListener(WeaponAntiStripGuard::onLoggedOut);
         NeoForge.EVENT_BUS.addListener(WeaponAntiStripGuard::onServerStopping);
         CuriosWeaponCompat.registerAntiStripListeners(
+                WeaponAntiStripGuard::isAntiStripEnabled,
                 WeaponAntiStripGuard::isManualUnequipAllowed,
                 WeaponAntiStripGuard::restoreStrippedWeapon);
+    }
+
+    /** {@return whether signature weapon anti-strip protection is enabled in server config (default true)} */
+    public static boolean isAntiStripEnabled() {
+        return ServerConfig.SPEC.isLoaded() ? ServerConfig.WEAPON.antiStrip.get() : true;
+    }
+
+    /** {@return whether signature weapon anti-silence protection is enabled in server config (default true)} */
+    public static boolean isAntiSilenceEnabled() {
+        return ServerConfig.SPEC.isLoaded() ? ServerConfig.WEAPON.antiSilence.get() : true;
+    }
+
+    /**
+     * {@return the server-anchored signature weapon stack for {@code player} if anti-silence is active,
+     * allowing resonance, attributes, and active skills to keep working even when an external mod
+     * silences/masks Curios queries}
+     */
+    public static ItemStack anchoredWeapon(Player player) {
+        if (!(player instanceof ServerPlayer sp) || !sp.isAlive() || !isAntiSilenceEnabled()) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack anchored = ANCHORED.get(sp.getUUID());
+        return isSignatureWeapon(anchored) ? anchored : ItemStack.EMPTY;
     }
 
     /**
@@ -134,12 +159,21 @@ public final class WeaponAntiStripGuard {
             return;
         }
 
-        // Forced external confiscation detected outside of Curios UI! Restore immediately.
-        restoreStrippedWeapon(player, anchored);
+        if (isAntiStripEnabled()) {
+            // Forced external confiscation detected outside of Curios UI! Restore immediately.
+            restoreStrippedWeapon(player, anchored);
+            return;
+        }
+
+        // Anti-strip is OFF: only preserve the anchor if Curios itself is masked/silenced by an
+        // external mod while anti-silence is ON; otherwise honor the external unequip.
+        if (!isAntiSilenceEnabled() || CuriosWeaponCompat.isSlotAccessible(player)) {
+            ANCHORED.remove(uuid);
+        }
     }
 
     private static void restoreStrippedWeapon(ServerPlayer player, ItemStack expectedWeapon) {
-        if (player == null || !isSignatureWeapon(expectedWeapon)) {
+        if (player == null || !isAntiStripEnabled() || !isSignatureWeapon(expectedWeapon)) {
             return;
         }
         UUID uuid = player.getUUID();
@@ -218,7 +252,9 @@ public final class WeaponAntiStripGuard {
     }
 
     private static void onPlayerClone(PlayerEvent.Clone event) {
-        if (!(event.getEntity() instanceof ServerPlayer newPlayer) || !CuriosWeaponCompat.isCuriosLoaded()) {
+        if (!(event.getEntity() instanceof ServerPlayer newPlayer)
+                || !CuriosWeaponCompat.isCuriosLoaded()
+                || !isAntiStripEnabled()) {
             return;
         }
         ItemStack anchored = ANCHORED.get(newPlayer.getUUID());

@@ -68,7 +68,19 @@ public final class WeaponAttributeSync {
         Optional<ResourceLocation> currentId = WeaponResonance.equippedCharacterId(player);
         ResourceLocation target = currentId.orElse(null);
         ResourceLocation previous = LAST_APPLIED.get(player.getUUID());
-        if ((target == null && previous == null) || (target != null && target.equals(previous))) {
+        if (target == null && previous == null) {
+            return;
+        }
+        if (target != null && target.equals(previous)) {
+            // Anti-silence integrity check: if an external curio-silence / dispel mod stripped our
+            // passive attribute modifiers while the signature weapon is still worn, immediately restore them.
+            if (WeaponAntiStripGuard.isAntiSilenceEnabled()) {
+                WeaponResonance.equippedWeapon(player).ifPresent(def -> {
+                    if (!hasAllExpectedModifiers(player, def.stats())) {
+                        applyModifiers(player, def.stats());
+                    }
+                });
+            }
             return;
         }
         clearModifiers(player);
@@ -78,6 +90,33 @@ public final class WeaponAttributeSync {
         } else {
             LAST_APPLIED.remove(player.getUUID());
         }
+    }
+
+    private static boolean hasAllExpectedModifiers(ServerPlayer player, WeaponDef.Stats stats) {
+        double atk = passiveAttackBonus(stats);
+        if (atk > 0.0 && !hasModifierValue(player, Attributes.ATTACK_DAMAGE, MOD_DAMAGE, atk)) {
+            return false;
+        }
+        if (stats.magicAttack() > 0.0 && !hasModifierValue(player, MagicAttack.MAGIC_DAMAGE, MOD_MAGIC, stats.magicAttack())) {
+            return false;
+        }
+        if (stats.critChance() > 0.0 && !hasModifierValue(player, Crit.CRIT_CHANCE, MOD_CRIT, stats.critChance())) {
+            return false;
+        }
+        if (stats.reach() > 0.0 && !hasModifierValue(player, Attributes.ENTITY_INTERACTION_RANGE, MOD_REACH, stats.reach())) {
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean hasModifierValue(ServerPlayer player, Holder<Attribute> attr,
+            ResourceLocation id, double expected) {
+        AttributeInstance inst = player.getAttribute(attr);
+        if (inst == null) {
+            return true;
+        }
+        AttributeModifier mod = inst.getModifier(id);
+        return mod != null && Math.abs(mod.amount() - expected) < 1e-6;
     }
 
     private static void applyModifiers(ServerPlayer player, WeaponDef.Stats stats) {

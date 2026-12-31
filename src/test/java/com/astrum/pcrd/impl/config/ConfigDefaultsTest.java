@@ -214,7 +214,9 @@ class ConfigDefaultsTest {
                 "world.teleportWarmupTicks",
                 "world.guildhouseProtection",
                 "world.autoClaimFtbChunks",
-                "world.singlePlayerSleepRefresh"),
+                "world.singlePlayerSleepRefresh",
+                "weapon.antiStrip",
+                "weapon.antiSilence"),
                 leafKeys(writtenDefaults(ServerConfig.SPEC)));
     }
 
@@ -243,7 +245,7 @@ class ConfigDefaultsTest {
 
     @Test
     void noKeysBeyondSpec() {
-        assertEquals(Set.of("balance", "ub", "multiplayer", "world"),
+        assertEquals(Set.of("balance", "ub", "multiplayer", "world", "weapon"),
                 topLevelKeys(writtenDefaults(ServerConfig.SPEC)));
         assertEquals(Set.of("wheel", "hud", "effect"),
                 topLevelKeys(writtenDefaults(ClientConfig.SPEC)));

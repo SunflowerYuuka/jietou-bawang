@@ -163,6 +163,16 @@ class SignatureWeaponTest {
         // Past grace window -> protected again
         assertFalse(WeaponAntiStripGuard.isLegitimateUnequip(false, 1005L, 1000L));
 
+        // Default protection toggles must both be enabled out of the box
+        assertTrue(WeaponAntiStripGuard.isAntiStripEnabled(),
+                "weapon.antiStrip must default to true");
+        assertTrue(WeaponAntiStripGuard.isAntiSilenceEnabled(),
+                "weapon.antiSilence must default to true");
+        assertTrue(com.astrum.pcrd.impl.config.ServerConfig.WEAPON.antiStrip.getDefault(),
+                "ServerConfig weapon.antiStrip default must be true");
+        assertTrue(com.astrum.pcrd.impl.config.ServerConfig.WEAPON.antiSilence.getDefault(),
+                "ServerConfig weapon.antiSilence default must be true");
+
         // Curios slot definition must keep signature weapon on death
         try (var in = getClass().getResourceAsStream("/data/astrum/curios/slots/astrum_weapon.json")) {
             assertNotNull(in);
