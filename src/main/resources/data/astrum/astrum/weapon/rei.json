@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "characterId": "astrum:rei",
+  "displayName": "盖尔手套",
+  "lore": "怜常戴的攻守合一手套，让疾风剑技更加凌厉无懈。",
+  "style": "melee",
+  "stats": {
+    "attackDamage": 8.0,
+    "attackSpeed": -1.9,
+    "magicAttack": 0.0,
+    "critChance": 0.1,
+    "reach": 0.25,
+    "magicCastDamage": 0.0,
+    "castCooldownTicks": 14,
+    "vfxColor": "#5E9CFF"
+  },
+  "resonance": {
+    "skillMultiplier": 1.3,
+    "skillTierBonus": 1,
+    "ubDamageMultiplier": 1.25,
+    "ubTierBonus": 1,
+    "ubChargeRefund": 0.15,
+    "ubExtraCritChance": 0.0,
+    "ubRangeBonus": 0.0,
+    "summary": "风之刃反击与附加伤害 +30%；UB 伤害 +25% 并返还 15% TP"
+  },
+  "recipe": [
+    {
+      "item": "minecraft:diamond",
+      "count": 4
+    },
+    {
+      "item": "astrum:memory_token",
+      "count": 8
+    },
+    {
+      "item": "minecraft:phantom_membrane",
+      "count": 6
+    }
+  ]
+}

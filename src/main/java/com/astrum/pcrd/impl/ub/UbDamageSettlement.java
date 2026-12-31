@@ -5,6 +5,8 @@ import com.astrum.pcrd.api.v1.CharacterDef;
 import com.astrum.pcrd.api.v1.UbEffect;
 import com.astrum.pcrd.api.v1.UbSegment;
 import com.astrum.pcrd.api.v1.UbTier;
+import com.astrum.pcrd.api.v1.WeaponDef;
+import com.astrum.pcrd.impl.weapon.WeaponResonance;
 import com.astrum.pcrd.impl.combat.AllyCandidates;
 import com.astrum.pcrd.impl.combat.AllyMode;
 import com.astrum.pcrd.impl.combat.AllySelector;
@@ -242,7 +244,12 @@ public final class UbDamageSettlement {
         // because the UB-land hooks go through the same collapse a swing does, and that collapse adds the
         // band from the level.
         int charLevel = levelOf(caster, characterId);
-        int band = com.astrum.pcrd.impl.growth.LevelBands.bonusAt(charLevel);
+        Optional<WeaponDef.Resonance> resonance = WeaponResonance.activeFor(caster, characterId);
+        int band = com.astrum.pcrd.impl.growth.LevelBands.bonusAt(charLevel)
+                + resonance.map(WeaponDef.Resonance::ubTierBonus).orElse(0);
+        double ubDamageScale = resonance.map(WeaponDef.Resonance::ubDamageMultiplier).orElse(1.0);
+        double ubExtraCritChance = resonance.map(WeaponDef.Resonance::ubExtraCritChance).orElse(0.0);
+        double ubRangeBonus = resonance.map(WeaponDef.Resonance::ubRangeBonus).orElse(0.0);
         // Before the damage: the ALLY effects are buffs and heals the receivers keep, so they must be
         // live for whatever follows this cast. Applying them first also means a cast whose damage hits
         // nothing (no target in reach) still buffs the party, which is what the wiki describes — the buff
@@ -255,7 +262,7 @@ public final class UbDamageSettlement {
         List<com.astrum.pcrd.api.v1.EffectHook> landHooks = def == null || def.ub() == null
                 ? List.of() : def.ub().landHooksFor(enhanced);
 
-        double reach = UbDamage.range(tier);
+        double reach = UbDamage.range(tier) + ubRangeBonus;
         List<UbDamage.Target> candidates = candidates(level, caster, reach);
         UbDamage.Plan plan = UbDamage.plan(tier,
                 new UbDamage.Caster(caster.getUUID(), alive(caster)), candidates,
@@ -320,11 +327,20 @@ public final class UbDamageSettlement {
             float scaling = strike == null || strike.segment().lostHealthBonus().isEmpty()
                     ? 0.0F
                     : LostHealth.bonusUnits(strike.segment().lostHealthBonus().getAsDouble(), caster);
+            double critFactor;
+            if (forcedCrit) {
+                critFactor = Crit.forcedFactorFor(caster, critOf(strike, tier));
+            } else {
+                critFactor = Crit.factorFor(caster, level.getRandom(), critOf(strike, tier));
+                if (critFactor <= 1.0 && ubExtraCritChance > 0.0
+                        && level.getRandom().nextDouble() < ubExtraCritChance) {
+                    critFactor = Crit.forcedFactorFor(caster, critOf(strike, tier));
+                }
+            }
             float amount = (hit.amount() + scaling)
+                    * (float) ubDamageScale
                     * (float) MagicAttack.scaleFor(caster, source)
-                    * (float) (forcedCrit
-                            ? Crit.forcedFactorFor(caster, critOf(strike, tier))
-                            : Crit.factorFor(caster, level.getRandom(), critOf(strike, tier)));
+                    * (float) critFactor;
             // Before the hit, and it has to be: a killing blow settles this ledger from <b>inside</b> hurt(), and
             // a credit noted afterwards would arrive after the experience was already shared. But that means the
             // number here is a <b>projection</b> — hurt() can refuse the damage entirely (invulnerability, a

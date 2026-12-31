@@ -55,6 +55,9 @@ public final class ClientKeyBindings {
     /** Translation key of the config binding's name. */
     public static final String CONFIG_KEY = "key.astrum.config";
 
+    /** Translation key of the signature weapon active skill binding's name. */
+    public static final String WEAPON_ACTIVE_KEY = "key.astrum.weapon_active";
+
     /** Translation key of the controls category these bindings are filed under. */
     public static final String CATEGORY = "key.categories.astrum";
 
@@ -97,6 +100,17 @@ public final class ClientKeyBindings {
             GLFW.GLFW_KEY_K,
             CATEGORY);
 
+    /**
+     * The signature weapon active skill key: triggers active skills on equipped signature weapons
+     * (magic beams, flame bow shots, etc.) directly from the dedicated Curios slot. Default {@code X}.
+     */
+    public static final KeyMapping WEAPON_ACTIVE = new KeyMapping(
+            WEAPON_ACTIVE_KEY,
+            KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_X,
+            CATEGORY);
+
     private ClientKeyBindings() {
     }
 
@@ -109,10 +123,12 @@ public final class ClientKeyBindings {
         event.register(UB_CAST);
         event.register(UB_PRESET);
         event.register(CONFIG_SCREEN);
-        Astrum.LOGGER.info("astrum: key bindings registered ({} default {}, {} default {}, {} default {}, category {})",
+        event.register(WEAPON_ACTIVE);
+        Astrum.LOGGER.info("astrum: key bindings registered ({} default {}, {} default {}, {} default {}, {} default {}, category {})",
                 UB_CAST_KEY, keyName(GLFW.GLFW_KEY_V),
                 UB_PRESET_KEY, keyName(GLFW.GLFW_KEY_B),
                 CONFIG_KEY, keyName(GLFW.GLFW_KEY_K),
+                WEAPON_ACTIVE_KEY, keyName(GLFW.GLFW_KEY_X),
                 CATEGORY);
     }
 
@@ -152,6 +168,11 @@ public final class ClientKeyBindings {
         return CONFIG_SCREEN.matches(key, scanCode);
     }
 
+    /** {@return whether a raw key event belongs to the signature weapon active-skill key} */
+    public static boolean matchesWeaponActive(int key, int scanCode) {
+        return WEAPON_ACTIVE.matches(key, scanCode);
+    }
+
     /**
      * {@return whether a raw mouse-button event belongs to the cast key}
      *
@@ -184,6 +205,11 @@ public final class ClientKeyBindings {
      */
     public static boolean matchesConfigMouse(int button) {
         return CONFIG_SCREEN.matchesMouse(button);
+    }
+
+    /** {@return whether a raw mouse-button event belongs to the signature weapon active-skill key} */
+    public static boolean matchesWeaponActiveMouse(int button) {
+        return WEAPON_ACTIVE.matchesMouse(button);
     }
 
     /** {@return the platform name of a GLFW key, for the registration log line} */

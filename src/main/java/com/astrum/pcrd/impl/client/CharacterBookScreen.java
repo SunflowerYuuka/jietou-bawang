@@ -3,16 +3,20 @@ package com.astrum.pcrd.impl.client;
 import com.astrum.pcrd.Astrum;
 import com.astrum.pcrd.api.v1.AstrumApi;
 import com.astrum.pcrd.api.v1.CharacterDef;
+import com.astrum.pcrd.api.v1.WeaponDef;
 import com.astrum.pcrd.impl.attach.Party;
 import com.astrum.pcrd.impl.client.BookLayout.Box;
 import com.astrum.pcrd.impl.growth.DishFeed;
 import com.astrum.pcrd.impl.growth.Dishes;
 import com.astrum.pcrd.impl.growth.GrowthFacts;
+import com.astrum.pcrd.impl.item.CharacterWeaponItem;
 import com.astrum.pcrd.impl.network.FeedDishPayload;
+import com.astrum.pcrd.impl.network.ForgeWeaponPayload;
 import com.astrum.pcrd.impl.network.PartyEditPayload;
 import com.astrum.pcrd.impl.network.RosterSyncPayload;
 import com.astrum.pcrd.impl.party.BookText;
 import com.astrum.pcrd.impl.party.PartyRules;
+import com.astrum.pcrd.impl.weapon.WeaponForge;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -21,10 +25,13 @@ import java.util.OptionalInt;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -55,11 +62,12 @@ public final class CharacterBookScreen extends Screen {
         BOARD,
         ROSTER,
         FEED,
-        SKILL_DETAIL;
+        SKILL_DETAIL,
+        FORGE;
 
         @Nullable Mode back() {
             return switch (this) {
-                case SKILL_DETAIL, FEED, ROSTER -> BOARD;
+                case SKILL_DETAIL, FEED, ROSTER, FORGE -> BOARD;
                 case BOARD -> null;
             };
         }
@@ -138,6 +146,7 @@ public final class CharacterBookScreen extends Screen {
                 case ROSTER -> drawRoster(graphics, mouseX, mouseY);
                 case FEED -> drawFeed(graphics, mouseX, mouseY);
                 case SKILL_DETAIL -> drawSkillDetail(graphics, mouseX, mouseY);
+                case FORGE -> drawForge(graphics, mouseX, mouseY);
             }
         }
 
@@ -179,7 +188,8 @@ public final class CharacterBookScreen extends Screen {
                 Component.translatable(BookText.KEY_TAB_BOARD).getString(),
                 Component.translatable(BookText.KEY_TAB_ROSTER).getString(),
                 Component.translatable(BookText.KEY_TAB_FEED).getString(),
-                Component.translatable(BookText.KEY_TAB_SKILLS).getString()
+                Component.translatable(BookText.KEY_TAB_SKILLS).getString(),
+                Component.translatable(BookText.KEY_TAB_FORGE).getString()
         };
         Mode[] modes = Mode.values();
         for (int i = 0; i < PcrBookLayout.TAB_COUNT; i++) {
@@ -194,7 +204,7 @@ public final class CharacterBookScreen extends Screen {
             int lw = font.width(legend);
             Box ts = layout.tabStrip();
             int lx = ts.right() - lw - 8;
-            if (lx > layout.tabBox(3).right() + 6) {
+            if (lx > layout.tabBox(PcrBookLayout.TAB_COUNT - 1).right() + 6) {
                 g.drawString(font, legend, lx, ts.y() + (ts.height() - font.lineHeight) / 2 + 1,
                         PcrBookUi.INK_SECONDARY, false);
             }
@@ -203,6 +213,20 @@ public final class CharacterBookScreen extends Screen {
 
     private void drawToast(GuiGraphics g) {
         long now = gameTime();
+        Optional<ClientBookFeedback.ForgeNotice> forgeOpt = ClientBookFeedback.activeForge(now);
+        if (forgeOpt.isPresent()) {
+            ClientBookFeedback.ForgeNotice n = forgeOpt.get();
+            Box tb = layout.toastBox();
+            int bg = n.success() ? 0xF2E8FAEF : 0xF2FFF6DF;
+            int border = n.success() ? 0xFF6BD495 : 0xFFF0C05A;
+            int ink = n.success() ? PcrBookUi.INK_GREEN : PcrBookUi.INK_GOLD;
+            g.fill(tb.x(), tb.y(), tb.right(), tb.bottom(), border);
+            g.fill(tb.x() + 1, tb.y() + 1, tb.right() - 1, tb.bottom() - 1, bg);
+            String text = formatForgeNotice(n);
+            String clipped = PcrBookUi.clip(font, text, tb.width() - 10);
+            g.drawString(font, clipped, tb.x() + 5, tb.y() + (tb.height() - font.lineHeight) / 2 + 1, ink, false);
+            return;
+        }
         Optional<ClientBookFeedback.FeedNotice> feedOpt = ClientBookFeedback.activeFeed(now);
         if (feedOpt.isPresent()) {
             ClientBookFeedback.FeedNotice n = feedOpt.get();
@@ -240,6 +264,7 @@ public final class CharacterBookScreen extends Screen {
             case SKILL_DETAIL -> Component.translatable(detailSelected >= 0
                     ? BookText.KEY_SKILL_DETAIL_NUMBERS_HINT
                     : BookText.KEY_SKILL_DETAIL_HINT).getString();
+            case FORGE -> Component.translatable(BookText.KEY_FORGE_HINT).getString();
         };
         g.drawString(font, PcrBookUi.clip(font, hint, f.width()), f.x(), f.y() + 2,
                 PcrBookUi.INK_SECONDARY, false);
@@ -745,6 +770,171 @@ public final class CharacterBookScreen extends Screen {
         g.disableScissor();
     }
 
+    // ------------------------------------------------------------------ Page 5: FORGE (专属武器锻造)
+
+    private void drawForge(GuiGraphics g, int mouseX, int mouseY) {
+        Box strip = layout.forgeCharStripBox();
+        PcrBookUi.drawSubCard(g, strip);
+        g.drawString(font, Component.translatable(BookText.KEY_FEED_PICK_CHAR).getString(),
+                strip.x() + 6, strip.y() + 2, PcrBookUi.INK_SECONDARY, false);
+
+        List<RosterSyncPayload.Entry> entries = ClientRosterCache.entries();
+        int visible = layout.feedVisibleChars();
+        for (int i = 0; i < visible && feedCharOffset + i < entries.size(); i++) {
+            RosterSyncPayload.Entry e = entries.get(feedCharOffset + i);
+            CharacterDef def = definitionOf(e.id());
+            Box chip = layout.forgeCharChipBox(i);
+            boolean isSel = e.id().equals(selected);
+            boolean hover = chip.contains(mouseX, mouseY);
+            PcrBookUi.drawSlot(g, chip, isSel, hover);
+
+            int side = Math.min(chip.height() - 6, layout.compact() ? 18 : 22);
+            Box faceBox = new Box(chip.x() + 3, chip.y() + (chip.height() - side) / 2, side, side);
+            drawPortraitBox(g, faceBox, e.id(), def, e, false);
+
+            int tx = faceBox.right() + 4;
+            int tw = Math.max(10, chip.right() - tx - 3);
+            g.drawString(font, PcrBookUi.clip(font, nameOf(def, e.id()), tw),
+                    tx, chip.y() + 4, PcrBookUi.INK_PRIMARY, false);
+            boolean unlocked = isMaxed(e, def);
+            int cap = def == null ? 8 : Math.max(1, def.affection().tier3Threshold());
+            String badge = unlocked ? "★ MAX" : "♥ " + e.affection() + "/" + cap;
+            g.drawString(font, PcrBookUi.clip(font, badge, tw),
+                    tx, chip.y() + 14, unlocked ? PcrBookUi.INK_GOLD : PcrBookUi.INK_SECONDARY, false);
+        }
+
+        Box left = layout.forgeWeaponCardBox();
+        Box right = layout.forgeRecipeCardBox();
+        PcrBookUi.drawCard(g, left);
+        PcrBookUi.drawCard(g, right);
+
+        RosterSyncPayload.Entry entry = selectedEntry();
+        CharacterDef charDef = entry == null ? null : definitionOf(entry.id());
+        Optional<WeaponDef> weaponOpt = entry == null ? Optional.empty() : AstrumApi.weaponForCharacter(entry.id());
+        int pad = layout.compact() ? 5 : 7;
+
+        if (entry == null || weaponOpt.isEmpty()) {
+            g.drawWordWrap(font, Component.translatable(entry == null
+                            ? BookText.KEY_GROWTH_NONE : BookText.KEY_FORGE_NO_WEAPON),
+                    left.x() + pad, left.y() + pad, left.width() - pad * 2, PcrBookUi.INK_SECONDARY);
+            return;
+        }
+
+        WeaponDef weapon = weaponOpt.get();
+        boolean maxed = isMaxed(entry, charDef);
+
+        int y = left.y() + pad;
+        ItemStack previewStack = CharacterWeaponItem.createFor(entry.id());
+        Box iconSlot = new Box(left.x() + pad, y, 24, 24);
+        PcrBookUi.drawSlot(g, iconSlot, maxed, false);
+        g.renderItem(previewStack, iconSlot.x() + 4, iconSlot.y() + 4);
+
+        int textX = iconSlot.right() + 6;
+        int textW = left.right() - pad - textX;
+        g.drawString(font, PcrBookUi.clip(font, weapon.displayName(), textW),
+                textX, y + 2, PcrBookUi.INK_PRIMARY, false);
+        String styleKey = switch (weapon.style()) {
+            case MAGIC -> CharacterWeaponItem.KEY_STYLE_MAGIC;
+            case BOW -> CharacterWeaponItem.KEY_STYLE_BOW;
+            case MELEE -> CharacterWeaponItem.KEY_STYLE_MELEE;
+        };
+        g.drawString(font, PcrBookUi.clip(font, Component.translatable(styleKey).getString(), textW),
+                textX, y + 13, PcrBookUi.INK_BLUE, false);
+
+        y = iconSlot.bottom() + 6;
+        g.fill(left.x() + pad, y - 2, left.right() - pad, y - 1, 0xFFEFE7D8);
+
+        WeaponDef.Stats st = weapon.stats();
+        StringBuilder statLine = new StringBuilder();
+        if (weapon.style() == WeaponDef.Style.MAGIC) {
+            statLine.append("主动魔弹 ").append(String.format("%.1f", st.magicCastDamage()));
+            if (st.magicAttack() > 0) {
+                statLine.append(" · 魔攻 +").append(String.format("%.0f", st.magicAttack()));
+            }
+        } else {
+            double passiveAtk = com.astrum.pcrd.impl.weapon.WeaponAttributeSync.passiveAttackBonus(st);
+            statLine.append("物攻 +").append(String.format("%.1f", passiveAtk));
+            if (weapon.style() == WeaponDef.Style.BOW) {
+                statLine.append(" · 主动炎矢");
+            }
+        }
+        if (st.critChance() > 0) {
+            statLine.append(" · 暴击 +").append((int) Math.round(st.critChance() * 100)).append("%");
+        }
+        g.drawString(font, PcrBookUi.clip(font, statLine.toString(), left.width() - pad * 2),
+                left.x() + pad, y + 1, PcrBookUi.INK_GOLD, false);
+        y += font.lineHeight + 5;
+
+        Box resBox = new Box(left.x() + pad, y, left.width() - pad * 2, Math.max(28, left.bottom() - pad - y));
+        PcrBookUi.drawSubCard(g, resBox);
+        g.drawString(font, Component.translatable(BookText.KEY_FORGE_RESONANCE).getString(),
+                resBox.x() + 5, resBox.y() + 4, PcrBookUi.INK_GREEN, false);
+        g.drawWordWrap(font, Component.literal(weapon.resonance().summary()),
+                resBox.x() + 5, resBox.y() + 4 + font.lineHeight + 2,
+                resBox.width() - 10, PcrBookUi.INK_PRIMARY);
+
+        g.drawString(font, Component.translatable(BookText.KEY_FORGE_MATERIALS).getString(),
+                right.x() + pad, right.y() + pad + 2, PcrBookUi.INK_PRIMARY, false);
+        if (maxed) {
+            PcrBookUi.drawPillRight(g, font, right.right() - pad, right.y() + pad,
+                    Component.translatable(BookText.KEY_FORGE_UNLOCKED).getString(),
+                    0xFFE7FAEF, 0xFF7AD9A2, PcrBookUi.INK_GREEN);
+        } else {
+            PcrBookUi.drawPillRight(g, font, right.right() - pad, right.y() + pad,
+                    Component.translatable(BookText.KEY_FORGE_LOCKED).getString(),
+                    0xFFFFF4D6, 0xFFF2C45A, PcrBookUi.INK_GOLD);
+        }
+
+        Minecraft mc = Minecraft.getInstance();
+        Inventory inv = mc.player == null ? null : mc.player.getInventory();
+        boolean creative = mc.player != null && mc.player.getAbilities().instabuild;
+        boolean allMaterials = creative;
+        if (!creative && inv != null) {
+            allMaterials = WeaponForge.hasAllMaterials(weapon.recipe(),
+                    id -> WeaponForge.countInInventory(inv, id));
+        }
+
+        List<WeaponDef.IngredientCost> recipe = weapon.recipe();
+        for (int i = 0; i < recipe.size() && i < 4; i++) {
+            WeaponDef.IngredientCost cost = recipe.get(i);
+            Box row = layout.forgeMaterialRowBox(i);
+            PcrBookUi.drawSubCard(g, row);
+            Item item = BuiltInRegistries.ITEM.get(cost.item());
+            ItemStack iconStack = item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
+            if (!iconStack.isEmpty()) {
+                g.renderItem(iconStack, row.x() + 2, row.y() + (row.height() - 16) / 2);
+            }
+            int have = inv == null ? 0 : WeaponForge.countInInventory(inv, cost.item());
+            boolean enough = creative || have >= cost.count();
+            String countStr = (creative ? "∞" : String.valueOf(have)) + "/" + cost.count();
+            int cw = font.width(countStr);
+            int nameX = row.x() + 21;
+            int nameW = Math.max(10, row.right() - cw - 6 - nameX);
+            String itemName = iconStack.isEmpty() ? cost.item().toString() : iconStack.getHoverName().getString();
+            g.drawString(font, PcrBookUi.clip(font, itemName, nameW),
+                    nameX, row.y() + (row.height() - font.lineHeight) / 2 + 1, PcrBookUi.INK_PRIMARY, false);
+            g.drawString(font, countStr, row.right() - cw - 4,
+                    row.y() + (row.height() - font.lineHeight) / 2 + 1,
+                    enough ? PcrBookUi.INK_GREEN : 0xFFC03030, false);
+        }
+
+        Box forgeBtn = layout.forgeActionButton();
+        boolean canClick = maxed && allMaterials;
+        String btnLabel;
+        if (!maxed) {
+            int cap = charDef == null ? 8 : Math.max(1, charDef.affection().tier3Threshold());
+            btnLabel = Component.translatable(BookText.KEY_FORGE_LOCKED_BTN, entry.affection(), cap).getString();
+        } else {
+            btnLabel = Component.translatable(BookText.KEY_FORGE_BTN).getString();
+        }
+        PcrBookUi.drawButton(g, font, forgeBtn, btnLabel,
+                canClick ? PcrBookUi.ButtonTone.GOLD : PcrBookUi.ButtonTone.BLUE,
+                canClick && forgeBtn.contains(mouseX, mouseY));
+        if (!canClick) {
+            g.fill(forgeBtn.x(), forgeBtn.y(), forgeBtn.right(), forgeBtn.bottom(), 0x55FFFFFF);
+        }
+    }
+
     // ------------------------------------------------------------------ Input Handling
 
     @Override
@@ -769,6 +959,7 @@ public final class CharacterBookScreen extends Screen {
             case ROSTER -> clickRoster(mouseX, mouseY, button);
             case FEED -> clickFeed(mouseX, mouseY);
             case SKILL_DETAIL -> clickSkillDetail(mouseX, mouseY);
+            case FORGE -> clickForge(mouseX, mouseY);
         };
     }
 
@@ -885,6 +1076,21 @@ public final class CharacterBookScreen extends Screen {
         return false;
     }
 
+    private boolean clickForge(double mouseX, double mouseY) {
+        List<RosterSyncPayload.Entry> entries = ClientRosterCache.entries();
+        for (int i = 0; i < layout.feedVisibleChars() && feedCharOffset + i < entries.size(); i++) {
+            if (layout.forgeCharChipBox(i).contains(mouseX, mouseY)) {
+                selected = entries.get(feedCharOffset + i).id();
+                return true;
+            }
+        }
+        if (selected != null && layout.forgeActionButton().contains(mouseX, mouseY)) {
+            sendForge(new ForgeWeaponPayload(selected));
+            return true;
+        }
+        return false;
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         int dir = scrollY > 0 ? -1 : scrollY < 0 ? 1 : 0;
@@ -907,6 +1113,11 @@ public final class CharacterBookScreen extends Screen {
                 clampScrolls();
                 return true;
             }
+        }
+        if (mode == Mode.FORGE && layout.forgeCharStripBox().contains(mouseX, mouseY)) {
+            feedCharOffset += dir;
+            clampScrolls();
+            return true;
         }
         if (mode == Mode.SKILL_DETAIL) {
             if (detailSelected >= 0) {
@@ -1019,6 +1230,25 @@ public final class CharacterBookScreen extends Screen {
         PacketDistributor.sendToServer(payload);
         Astrum.LOGGER.debug("astrum: character book requested feed slot {} -> {}",
                 payload.inventorySlot(), payload.characterId());
+    }
+
+    private void sendForge(ForgeWeaponPayload payload) {
+        ClientBookFeedback.clear();
+        if (Minecraft.getInstance().getConnection() == null) {
+            return;
+        }
+        PacketDistributor.sendToServer(payload);
+    }
+
+    private String formatForgeNotice(ClientBookFeedback.ForgeNotice n) {
+        String charName = nameOf(definitionOf(n.characterId()), n.characterId());
+        return switch (n.outcome()) {
+            case SUCCESS -> Component.translatable(BookText.KEY_FORGE_OK, charName, n.weaponName()).getString();
+            case MISSING_MATERIALS -> Component.translatable(BookText.KEY_FORGE_MISSING).getString();
+            case NOT_MAX_AFFECTION -> Component.translatable(BookText.KEY_FORGE_NOT_MAX, charName).getString();
+            case QUARANTINED -> Component.translatable(BookText.KEY_QUARANTINED).getString();
+            default -> Component.translatable(BookText.KEY_FORGE_FAILED).getString();
+        };
     }
 
     private String formatFeedNotice(ClientBookFeedback.FeedNotice n) {

@@ -5,7 +5,9 @@ import com.astrum.pcrd.api.v1.AstrumApi;
 import com.astrum.pcrd.api.v1.CharacterDef;
 import com.astrum.pcrd.api.v1.CharacterProgress;
 import com.astrum.pcrd.api.v1.UbTier;
+import com.astrum.pcrd.api.v1.WeaponDef;
 import com.astrum.pcrd.api.v1.event.UbActivatedEvent;
+import com.astrum.pcrd.impl.weapon.WeaponResonance;
 import com.astrum.pcrd.impl.attach.Attachments;
 import com.astrum.pcrd.impl.attach.Party;
 import com.astrum.pcrd.impl.attach.Roster;
@@ -149,6 +151,13 @@ public final class UbService {
                 next -> player.setData(Attachments.UB_STATE, next),
                 () -> announce(new UbActivatedEvent(characterId, slot, enhanced)),
                 () -> settle(player, characterId, def, tier, enhanced));
+        // Main-hand signature weapon resonance: optional post-cast UB charge refund (stacks independently of 6★).
+        WeaponResonance.activeFor(player, characterId).ifPresent(res -> {
+            int refund = WeaponResonance.refundChargePoints((int) ChargeKernel.MAX_CHARGE, res.ubChargeRefund());
+            if (refund > 0) {
+                UbCharge.apply(player, characterId, refund);
+            }
+        });
         // 在药水栏上显示的图标也只有一个技能图标: the cast's own row, wearing the ultimate's name and picture and
         // lasting as long as its longest ALLY effect. After commit() so a refused cast shows nothing, and
         // outside settle() so a failing showcase sink cannot cost the row (and vice versa).

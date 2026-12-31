@@ -182,6 +182,10 @@ def packOnlyResources = file('.gitignore').readLines()
         .collect { it.trim() }
         .findAll { it.startsWith('/src/main/resources/') }
         .collect { it.substring('/src/main/resources/'.length()) }
+def packOnlyExceptions = file('.gitignore').readLines()
+        .collect { it.trim() }
+        .findAll { it.startsWith('!/src/main/resources/') }
+        .collect { it.substring('!/src/main/resources/'.length()) }
 
 tasks.named('processResources', ProcessResources).configure {
     from("src/main/resources/assets/astrum/textures/logo.png") {
@@ -196,10 +200,24 @@ tasks.named('processResources', ProcessResources).configure {
 // palette — and those tests still need to run, because the generators are what produce the resource pack.
 // Excluding on `jar` alone leaves development and testing untouched and removes the art from the one artefact
 // that gets published.
+def builtinResourcesDir = file('src/main/builtin_resources')
+def packOnlySpec = new org.gradle.api.tasks.util.PatternSet()
+        .include(packOnlyResources)
+        .exclude(packOnlyExceptions)
+        .asSpec
+
 tasks.named('jar', Jar).configure {
-    packOnlyResources.each { exclude(it) }
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    from(builtinResourcesDir)
+    eachFile { fcd ->
+        def srcPath = fcd.file.toPath().toAbsolutePath().normalize()
+        def builtinPath = builtinResourcesDir.toPath().toAbsolutePath().normalize()
+        if (!srcPath.startsWith(builtinPath) && packOnlySpec.isSatisfiedBy(fcd)) {
+            fcd.exclude()
+        }
+    }
     doFirst {
-        logger.lifecycle("astrum: excluding ${packOnlyResources.size()} pack-only art file(s) from the jar")
+        logger.lifecycle("astrum: excluding ${packOnlyResources.size()} official pack-only pattern(s) from main resources and bundling original textures from src/main/builtin_resources")
     }
 }
 

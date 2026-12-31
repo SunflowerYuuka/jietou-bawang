@@ -62,6 +62,9 @@ public final class AstrumItems {
     /** The 公会之家归乡石's mod-relative item path: {@code astrum:home_stone}. */
     public static final String HOME_STONE_PATH = "home_stone";
 
+    /** The 角色专属武器's mod-relative item path: {@code astrum:character_weapon}. */
+    public static final String WEAPON_PATH = "character_weapon";
+
     /**
      * The character card: right-click to enrol the character named by its {@code astrum:character_id}
      * component.
@@ -116,6 +119,15 @@ public final class AstrumItems {
             ITEMS.registerItem(HOME_STONE_PATH, HomeStoneItem::new,
                     new Item.Properties().stacksTo(1));
 
+    /**
+     * The data-driven character signature weapon: indestructible (immune to lava, fire, explosions,
+     * cactus, despawn, and void loss), forged inside the Character Book at max affection, equipped in
+     * the dedicated Curios {@code astrum_weapon} slot.
+     */
+    public static final DeferredItem<CharacterWeaponItem> CHARACTER_WEAPON =
+            ITEMS.registerItem(WEAPON_PATH, CharacterWeaponItem::new,
+                    new Item.Properties().stacksTo(1).fireResistant());
+
     /** Hunger points one rice bowl restores: 6, the same as a bowl of mushroom stew. */
     public static final int RICE_BOWL_NUTRITION = 6;
 
@@ -169,6 +181,7 @@ public final class AstrumItems {
         ids.put(InternalIds.id(BOOK_PATH).toString(), BOOK_PATH);
         ids.put(InternalIds.id(TOKEN_PATH).toString(), TOKEN_PATH);
         ids.put(InternalIds.id(HOME_STONE_PATH).toString(), HOME_STONE_PATH);
+        ids.put(InternalIds.id(WEAPON_PATH).toString(), WEAPON_PATH);
         return Map.copyOf(ids);
     }
 
@@ -190,6 +203,8 @@ public final class AstrumItems {
     public static void register(IEventBus modBus) {
         AstrumDataComponents.register(modBus);
         ITEMS.register(modBus);
+        com.astrum.pcrd.impl.weapon.WeaponAttributeSync.register();
+        com.astrum.pcrd.impl.weapon.WeaponAntiStripGuard.register();
         // The creative tab is item content that lists these items, and its population is derived from
         // ITEMS above, so it is wired here rather than from Astrum: one call per subsystem keeps the
         // entry point wiring-only (44 lines) instead of one call per register.

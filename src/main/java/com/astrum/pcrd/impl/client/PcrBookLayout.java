@@ -13,7 +13,7 @@ import org.jetbrains.annotations.ApiStatus;
 @ApiStatus.Internal
 public final class PcrBookLayout {
 
-    public static final int TAB_COUNT = 4;
+    public static final int TAB_COUNT = 5;
     public static final int ROSTER_COLS = 2;
     public static final int ROSTER_ROWS_COMFORTABLE = 4;
     public static final int ROSTER_ROWS_COMPACT = 3;
@@ -89,10 +89,10 @@ public final class PcrBookLayout {
         return footer;
     }
 
-    /** Top bookmark tab rectangle for tab index {@code 0..3} (BOARD, ROSTER, FEED, SKILL_DETAIL). */
+    /** Top bookmark tab rectangle for tab index {@code 0..4} (BOARD, ROSTER, FEED, SKILL_DETAIL, FORGE). */
     public Box tabBox(int index) {
-        int gap = compact ? 3 : 4;
-        int tabW = compact ? 58 : 66;
+        int gap = compact ? 2 : 3;
+        int tabW = compact ? 56 : 62;
         int tabH = compact ? 15 : 16;
         int startX = tabStrip.x() + (compact ? 6 : 8);
         int y = tabStrip.y() + (tabStrip.height() - tabH) / 2;
@@ -289,5 +289,47 @@ public final class PcrBookLayout {
         Box sub = skillSubHeaderBox();
         int top = sub.bottom() + 4;
         return new Box(body.x(), top, body.width(), Math.max(40, body.bottom() - top));
+    }
+
+    // ------------------------------------------------------------------ FORGE (专属武器)
+
+    public Box forgeCharStripBox() {
+        return feedCharStripBox();
+    }
+
+    public Box forgeCharChipBox(int visibleIndex) {
+        return feedCharChipBox(visibleIndex);
+    }
+
+    public Box forgeWeaponCardBox() {
+        Box strip = forgeCharStripBox();
+        int top = strip.bottom() + (compact ? 5 : 6);
+        int h = Math.max(60, body.bottom() - top);
+        int w = (int) Math.round(body.width() * 0.50);
+        return new Box(body.x(), top, w, h);
+    }
+
+    public Box forgeRecipeCardBox() {
+        Box left = forgeWeaponCardBox();
+        int gap = compact ? 5 : 7;
+        int x = left.right() + gap;
+        return new Box(x, left.y(), Math.max(90, body.right() - x), left.height());
+    }
+
+    public Box forgeMaterialRowBox(int index) {
+        Box card = forgeRecipeCardBox();
+        int pad = compact ? 5 : 7;
+        int headerBand = compact ? 22 : 25;
+        int rowH = compact ? 18 : 21;
+        int gap = compact ? 3 : 4;
+        return new Box(card.x() + pad, card.y() + headerBand + index * (rowH + gap),
+                card.width() - pad * 2, rowH);
+    }
+
+    public Box forgeActionButton() {
+        Box card = forgeRecipeCardBox();
+        int pad = compact ? 5 : 7;
+        int btnH = compact ? 18 : 22;
+        return new Box(card.x() + pad, card.bottom() - pad - btnH, card.width() - pad * 2, btnH);
     }
 }

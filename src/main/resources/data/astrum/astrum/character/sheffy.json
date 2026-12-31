@@ -152,7 +152,8 @@
     "skills": [
       {
         "skill": "sp1",
-        "baseName": "冰龙之印"
+        "baseName": "冰龙之印",
+        "icon": "astrum:textures/gui/skillicon/sheffy_sp1.png"
       },
       {
         "skill": "snow_boots",

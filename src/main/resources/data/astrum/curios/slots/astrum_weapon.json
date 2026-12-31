@@ -1,0 +1,10 @@
+{
+  "order": 25,
+  "size": 1,
+  "icon": "astrum:slot/empty_astrum_weapon_slot",
+  "add_cosmetic": false,
+  "drop_rule": "ALWAYS_KEEP",
+  "validators": [
+    "curios:tag"
+  ]
+}

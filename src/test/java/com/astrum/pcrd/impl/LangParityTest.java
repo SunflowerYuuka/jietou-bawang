@@ -68,7 +68,8 @@ class LangParityTest {
                 ClientKeyBindings.CATEGORY,
                 ClientKeyBindings.UB_CAST_KEY,
                 ClientKeyBindings.UB_PRESET_KEY,
-                ClientKeyBindings.CONFIG_KEY));
+                ClientKeyBindings.CONFIG_KEY,
+                ClientKeyBindings.WEAPON_ACTIVE_KEY));
         keys.addAll(AstrumCommand.LANG_KEYS);
         keys.addAll(CharacterCardItem.langKeys());
         // The second loop of the lottery, end to end: a duplicate card becomes a 记忆结晶, and a stack of a
@@ -78,6 +79,7 @@ class LangParityTest {
         // 角色」), so its six {@code astrum.voucher.*} keys left the lang files and this set together.
         keys.addAll(com.astrum.pcrd.impl.item.MemoryTokenItem.langKeys());
         keys.addAll(com.astrum.pcrd.impl.item.HomeStoneItem.langKeys());
+        keys.addAll(com.astrum.pcrd.impl.item.CharacterWeaponItem.langKeys());
         // The token's own recycle hint names the card, so it belongs to the token and is listed with it.
         keys.add(com.astrum.pcrd.impl.item.MemoryTokenItem.recycleHintKey());
         // The 角色册 item and screen, including every astrum.party.reason.* key derived from the enum.

@@ -1,8 +1,10 @@
 package com.astrum.pcrd.api.v1;
 
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
@@ -28,6 +30,8 @@ import org.jetbrains.annotations.ApiStatus;
 public final class AstrumApi {
 
     private static volatile Registry<CharacterDef> characters;
+    private static volatile Registry<WeaponDef> weapons;
+    private static volatile Map<ResourceLocation, WeaponDef> weaponsByCharacter = Map.of();
 
     private AstrumApi() {
     }
@@ -45,6 +49,30 @@ public final class AstrumApi {
     }
 
     /**
+     * {@return every weapon definition loaded in the current world, or empty outside one}
+     */
+    public static Optional<Registry<WeaponDef>> weapons() {
+        return Optional.ofNullable(weapons);
+    }
+
+    /**
+     * {@return the signature weapon bound to {@code characterId}, if loaded}
+     *
+     * @param characterId the character's registry id, e.g. {@code astrum:pecorine}
+     */
+    public static Optional<WeaponDef> weaponForCharacter(ResourceLocation characterId) {
+        if (characterId == null) {
+            return Optional.empty();
+        }
+        WeaponDef direct = weaponsByCharacter.get(characterId);
+        if (direct != null) {
+            return Optional.of(direct);
+        }
+        Registry<WeaponDef> reg = weapons;
+        return reg == null ? Optional.empty() : Optional.ofNullable(reg.get(characterId));
+    }
+
+    /**
      * Publishes the loaded character registry to {@link #characters()}.
      *
      * <p>Implementation detail, called by {@code impl.registry} after each datapack load.
@@ -57,13 +85,37 @@ public final class AstrumApi {
     }
 
     /**
-     * Drops the published registry, so {@link #characters()} is empty again.
-     *
-     * <p>Implementation detail, called by {@code impl.registry} when the world goes away. Idempotent:
-     * the shutdown path may run more than once.
+     * Publishes the loaded signature weapon registry to {@link #weapons()}.
+     */
+    @ApiStatus.Internal
+    public static void bindWeapons(Registry<WeaponDef> registry) {
+        Registry<WeaponDef> nonNull = Objects.requireNonNull(registry, "registry");
+        Map<ResourceLocation, WeaponDef> index = new java.util.LinkedHashMap<>();
+        nonNull.entrySet().forEach(e -> {
+            WeaponDef def = e.getValue();
+            if (def != null && def.characterId() != null) {
+                index.put(def.characterId(), def);
+            }
+        });
+        weaponsByCharacter = Map.copyOf(index);
+        weapons = nonNull;
+    }
+
+    /**
+     * Drops the published registries, so {@link #characters()} and {@link #weapons()} are empty again.
      */
     @ApiStatus.Internal
     public static void unbind() {
         characters = null;
+        unbindWeapons();
+    }
+
+    /**
+     * Drops the published weapon registry.
+     */
+    @ApiStatus.Internal
+    public static void unbindWeapons() {
+        weapons = null;
+        weaponsByCharacter = Map.of();
     }
 }

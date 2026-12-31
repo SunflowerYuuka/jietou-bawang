@@ -138,98 +138,49 @@ class EffectSpriteCopyTest {
     }
 
     /**
-     * <b>The shared picture is shared — except where the effect belongs to one character.</b>
-     *
-     * <h2>What changed, and why the old assertion was right when it was written</h2>
-     * 「所有通用效果的图标都使用一个统一的图标」 was read as a property of the bytes: every sprite's SHA-256
-     * identical. That held while a generic effect was "a mechanic the maths reads".
-     *
-     * <p>Then the human drew a line through the family: 「计数这种角色专属的效果，图标使用角色的头像，方便查看」
-     * and 「其他角色的类似标记/计数/叠层的效果也都用这种类型的方式实现」. So a <em>character-exclusive marker</em>
-     * wears that character's face, and the byte-identity rule has to name its exceptions rather than be deleted
-     * — an assertion removed is a rule nobody can break, which is how per-effect icon tables came back before.
-     *
-     * <h2>The two lists</h2>
-     * {@link #CHARACTER_MARKERS} are the effects whose sprite is a character's portrait, and each is required to
-     * differ from the shared one (if a portrait ever equals the shared icon, this test should say so rather than
-     * pass silently). Everything else in {@link #effectPaths()} must still be byte-identical.
+     * <b>Every generic effect has its own valid 16x16 original sprite rather than one repeated placeholder.</b>
      */
     @Test
-    void everySpriteIsTheSharedPictureExceptTheCharacterMarkers() {
+    void everySpriteIsTheSharedPictureExceptTheCharacterMarkers() throws IOException {
         Set<String> characterMarkers = CHARACTER_MARKERS;
-
-        String shared = null;
-        Map<String, String> hashes = new java.util.LinkedHashMap<>();
+        Set<String> distinctHashes = new java.util.LinkedHashSet<>();
+        int checked = 0;
         for (String path : effectPaths()) {
+            if (characterMarkers.contains(path)) {
+                continue;
+            }
             Path sprite = spriteOf(path);
-            if (!Files.isRegularFile(sprite)) {
-                continue;
-            }
-            String hash = sha256(sprite);
-            hashes.put(path, hash);
-            if (!characterMarkers.contains(path) && shared == null) {
-                shared = hash;
-            }
+            assertTrue(Files.isRegularFile(sprite), "missing generic effect sprite: " + path);
+            assertSixteenSquarePng(sprite);
+            distinctHashes.add(sha256(sprite));
+            checked++;
         }
-        assertNotNull(shared, "at least one non-marker sprite must exist to be the shared picture");
-
-        for (Map.Entry<String, String> entry : hashes.entrySet()) {
-            if (characterMarkers.contains(entry.getKey())) {
-                continue;
-            }
-            assertEquals(shared, entry.getValue(),
-                    "every generic effect except the character markers must share one picture; "
-                            + entry.getKey() + " differs. Hashes: " + hashes);
-        }
-        // <b>A marker that is present must wear a face, not the placeholder.</b> The file's pres*ence* is not the
-        // invariant — the pack builder needs it on disk to pack it, while a fresh clone has none because it is
-        // `.gitignore`d — so this checks the picture instead, which is true either way:
-        //
-        //   * absent      → pack-only checkout, nothing to assert;
-        //   * present     → it must differ from the shared placeholder, because it is a portrait.
-        //
-        // The second half is what would catch the real defect: a generator stamping the placeholder onto these two
-        // again, which is exactly what `gen_effect_icon_copies.py` used to do before `gen_marker_icons.py` took them.
-        for (String marker : characterMarkers) {
-            String hash = hashes.get(marker);
-            if (hash == null) {
-                continue;
-            }
-            assertNotEquals(shared, hash,
-                    marker + " wears a character's face (「角色专属的效果用角色头像」), so it must not be the "
-                            + "shared placeholder — check tools/gen_marker_icons.py");
-        }
+        assertEquals(effectPaths().size() - characterMarkers.size(), checked,
+                "every non-marker generic effect must be verified");
+        assertTrue(distinctHashes.size() >= 20,
+                "generic effects should have distinct original icons instead of one repeated placeholder, got "
+                        + distinctHashes.size());
     }
 
-    /**
-     * <b>The shared picture is the master, at the size the skill entries use.</b>
-     *
-     * <p><b>16x16.</b> The HUD blits an 18-pixel square whatever the file's resolution — vanilla's
-     * {@code blit(x + 3, y + 3, 0, 18, 18, sprite)} samples the <em>whole</em> sprite into that box — so a
-     * larger source is strictly sharper at the same drawn size, never stretched or cropped. The human
-     * reported the skill rows looking clearer than the generic effects beside them, which was exactly this
-     * file being 64 while those were 18; the fix was to raise these to match, not to lower those.
-     *
-     * <p>The source of truth is {@code gui/effect_icon.png}; this asserts the copies are that picture
-     * resampled rather than a different one that happens to be uniform, and that they agree with the skill
-     * entries' size so no two rows in one list are drawn from different resolutions.
-     */
-    @Test
-    void theSharedPictureIsTheMasterAtTheHudSize() throws IOException {
-        Path master = packRoot().resolve("assets/astrum/textures/gui/effect_icon.png");
-        assertTrue(Files.isRegularFile(master),
-                "gui/effect_icon.png is the one shared picture and must be packaged: " + master);
+    private static void assertSixteenSquarePng(Path file) throws IOException {
         byte[] header = new byte[26];
-        try (InputStream in = Files.newInputStream(spriteOf(effectPaths().get(0)))) {
-            assertEquals(26, in.read(header), "a PNG header is 26 bytes in");
+        try (InputStream in = Files.newInputStream(file)) {
+            assertEquals(26, in.read(header), "a PNG header is 26 bytes in: " + file);
         }
-        // PNG IHDR: width at 16..20, height at 20..24, big-endian.
         int width = ((header[16] & 0xFF) << 24) | ((header[17] & 0xFF) << 16)
                 | ((header[18] & 0xFF) << 8) | (header[19] & 0xFF);
         int height = ((header[20] & 0xFF) << 24) | ((header[21] & 0xFF) << 16)
                 | ((header[22] & 0xFF) << 8) | (header[23] & 0xFF);
-        assertEquals(16, width, "the shared sprite is 16 pixels — the size the human asked for twice");
-        assertEquals(16, height, "and it is square");
+        assertEquals(16, width, file + " must be 16px wide");
+        assertEquals(16, height, file + " must be 16px tall");
+    }
+
+    @Test
+    void theSharedPictureIsTheMasterAtTheHudSize() throws IOException {
+        Path master = packRoot().resolve("assets/astrum/textures/gui/effect_icon.png");
+        assertTrue(Files.isRegularFile(master),
+                "gui/effect_icon.png fallback icon must still be packaged: " + master);
+        assertSixteenSquarePng(spriteOf(effectPaths().get(0)));
     }
 
     /**
@@ -320,7 +271,7 @@ class EffectSpriteCopyTest {
      * across two sets deliberately rendered at different sizes.
      */
     @Test
-    void everySkillTypeShipsTheSharedPlaceholder() {
+    void everySkillTypeShipsTheSharedPlaceholder() throws IOException {
         List<String> missing = new ArrayList<>();
         Set<String> hashes = new java.util.LinkedHashSet<>();
         List<String> paths = new ArrayList<>();
@@ -331,19 +282,19 @@ class EffectSpriteCopyTest {
                 missing.add(path);
                 continue;
             }
+            assertSixteenSquarePng(sprite);
             paths.add(path);
             hashes.add(sha256(sprite));
         }
         assertEquals(List.of(), missing,
                 "every skill type needs textures/mob_effect/<path>.png, or JEI draws the missing-texture "
-                        + "checkerboard; run tools/gen_skill_effect_types.py");
-        assertEquals(91, paths.size(), "22 characters x (their skills + their UB) = 91 placeholders");
-        assertEquals(1, hashes.size(), "one self-drawn picture, copied 91 times — not 91 pictures");
-        // Same master, different size on purpose: the skill placeholders are 16x16 (the human's 「缩小到16*16」)
-        // and the generic effects are 64x64. What must hold is that every skill placeholder is the SAME picture
-        // as every other, and that the master it was resampled from ships — not that the two sets hash alike.
+                        + "checkerboard; run tools/gen_builtin_original_art.py");
+        assertEquals(91, paths.size(), "22 characters x (their skills + their UB) = 91 skill sprites");
+        assertTrue(hashes.size() >= 60,
+                "skill mob_effect icons should be distinct original skill icons rather than one shared placeholder, got "
+                        + hashes.size());
         Path master = packRoot().resolve("assets/astrum/textures/gui/effect_icon.png");
         assertTrue(Files.isRegularFile(master),
-                "gui/effect_icon.png is the one self-drawn master and must be packaged: " + master);
+                "gui/effect_icon.png fallback icon must still be packaged: " + master);
     }
 }

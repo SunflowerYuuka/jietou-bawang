@@ -136,20 +136,13 @@ class SkillArtTest {
      */
     @Test
     void everyShippedCharactersSkillsHaveAnIconThatExists() throws Exception {
-        for (String id : List.of("pecorine", "djeeta", "kyaru", "kokkoro", "ayane", "sheffy")) {
+        for (String id : List.of("pecorine", "djeeta", "kyaru", "kokkoro", "ayane", "sheffy", "muimi")) {
             CharacterDef definition = load(id);
             assertNotNull(definition, id + " must be packaged");
             for (int tier = GrowthFacts.FIRST_TIER; tier <= GrowthFacts.MAX_TIER; tier++) {
                 SkillRows rows = SkillRows.of(definition, tier);
                 assertFalse(rows.isEmpty(), id + " has no skills at tier " + tier);
                 for (SkillRows.Row row : rows.rows()) {
-                    if (SkillEffectTypes.isMarkerSkill(row.skill())) {
-                        // The ONE documented exception: a marker skill falls back to her face on purpose.
-                        assertTrue(row.icon().isEmpty(),
-                                id + " / " + row.name() + " is a marker skill and must not name a file — "
-                                        + "SkillArt falls back to her portrait by design");
-                        continue;
-                    }
                     assertTrue(row.icon().isPresent(),
                             id + " / " + row.name() + " at tier " + tier + " ships no skill picture");
                     ResourceLocation icon = row.icon().get();

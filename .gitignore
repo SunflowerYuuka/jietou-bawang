@@ -62,6 +62,8 @@ __pycache__/
 # HUD 图同一条口径：自产、随 jar 发布，用否定规则留在仓库里。它也不会进 build_asset_pack.py 的清单
 # （那份清单只读本文件以 / 开头的行）。
 !/src/main/resources/assets/astrum/textures/gui/skillicon/sheffy_sp1.png
+!/src/main/resources/assets/astrum/textures/gui/skillicon/muimi_sp1.png
+!/src/main/resources/assets/astrum/textures/gui/skillicon/muimi_sp2.png
 /src/main/resources/assets/astrum/textures/item/card_*.png
 # 通用效果内核的分层效果：单图自用的由 tools/gen_skill_icons.py 产出，
 # 共用一张图 + 边框色的六个由 tools/gen_tinted_icons.py 产出

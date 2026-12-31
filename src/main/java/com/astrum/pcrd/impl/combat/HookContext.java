@@ -100,6 +100,18 @@ public record HookContext(ServerPlayer attacker, LivingEntity target, DamageSour
     }
 
     /**
+     * {@return the same hit with {@link #multiplier} scaled by {@code scale}, used for main-hand
+     * signature weapon resonance}
+     */
+    public HookContext withMultiplierScale(double scale) {
+        if (!Double.isFinite(scale) || scale <= 0.0 || scale == 1.0) {
+            return this;
+        }
+        return new HookContext(attacker, target, source, dealt,
+                multiplier * scale, growth, characterId, batch, otherTargets, areaCharge);
+    }
+
+    /**
      * {@return the same hit, as the <b>one hook</b> about to be executed sees it}
      *
      * <h2>What the hook adds, and what it does not</h2>

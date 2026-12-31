@@ -215,7 +215,13 @@ public final class ClanBattleBlueprint {
         if (actual == expected) {
             return true;
         }
-        if (actual == null || expected == null || actual.getBlock() != expected.getBlock()) {
+        if (actual == null || expected == null) {
+            return false;
+        }
+        if (expected.isAir()) {
+            return actual.isAir();
+        }
+        if (actual.getBlock() != expected.getBlock()) {
             return false;
         }
         if (expected.getBlock() == Blocks.RESPAWN_ANCHOR) {

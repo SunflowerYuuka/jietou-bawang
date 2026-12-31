@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "characterId": "astrum:christina",
+  "displayName": "圣域剑阿瓦隆",
+  "lore": "克莉丝提娜挥舞的誓约大剑，剑尖所指之处皆誓约绝对胜利。",
+  "style": "melee",
+  "stats": {
+    "attackDamage": 10.0,
+    "attackSpeed": -2.6,
+    "magicAttack": 0.0,
+    "critChance": 0.12,
+    "reach": 0.5,
+    "magicCastDamage": 0.0,
+    "castCooldownTicks": 14,
+    "vfxColor": "#FF4F68"
+  },
+  "resonance": {
+    "skillMultiplier": 1.25,
+    "skillTierBonus": 1,
+    "ubDamageMultiplier": 1.25,
+    "ubTierBonus": 1,
+    "ubChargeRefund": 0.0,
+    "ubExtraCritChance": 0.15,
+    "ubRangeBonus": 0.0,
+    "summary": "技能破甲/加攻/TP上升+1档且效果 +25%；UB 必暴斩击额外 +25% 伤害"
+  },
+  "recipe": [
+    {
+      "item": "minecraft:netherite_ingot",
+      "count": 2
+    },
+    {
+      "item": "astrum:memory_token",
+      "count": 8
+    },
+    {
+      "item": "minecraft:redstone_block",
+      "count": 4
+    }
+  ]
+}

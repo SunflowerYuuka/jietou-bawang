@@ -5,6 +5,7 @@ import com.astrum.pcrd.api.v1.AstrumApi;
 import com.astrum.pcrd.impl.InternalIds;
 import com.astrum.pcrd.impl.attach.Party;
 import com.astrum.pcrd.impl.network.UbCastPayload;
+import com.astrum.pcrd.impl.network.WeaponActivePayload;
 import com.astrum.pcrd.impl.ub.WheelInputMachine;
 import com.astrum.pcrd.impl.ub.WheelInputMachine.Decision;
 import com.astrum.pcrd.impl.ub.WheelInputMachine.Purpose;
@@ -198,6 +199,7 @@ public final class ClientEvents {
         modBus.addListener(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent.class,
                 ClientEvents::onRegisterReloadListeners);
         UbParticleProviders.register(modBus);
+        CharacterWeaponModel.register(modBus);
         // The party effects' visible half: avatar icons in vanilla's effect HUD/inventory and the
         // skill name in the inventory list and its tooltip. Client-only, so registered here.
         modBus.addListener(RegisterClientExtensionsEvent.class, PartyEffectClient::registerExtensions);
@@ -309,6 +311,13 @@ public final class ClientEvents {
             return;
         }
 
+        if (ClientKeyBindings.matchesWeaponActive(event.getKey(), event.getScanCode())) {
+            if (action == InputConstants.PRESS) {
+                triggerWeaponActive();
+            }
+            return;
+        }
+
         WheelInputMachine active = activeMachine();
         if (down && active != null) {
             int digit = WheelDigits.digitForKey(event.getKey());
@@ -366,6 +375,13 @@ public final class ClientEvents {
             return;
         }
 
+        if (ClientKeyBindings.matchesWeaponActiveMouse(button)) {
+            if (action == InputConstants.PRESS) {
+                triggerWeaponActive();
+            }
+            return;
+        }
+
         if (ClientKeyBindings.matchesCastMouse(button)) {
             if (action == InputConstants.PRESS) {
                 onPress(CAST_MACHINE);
@@ -381,6 +397,14 @@ public final class ClientEvents {
                 act(PRESET_MACHINE, PRESET_MACHINE.onRelease(nowMillis()));
             }
         }
+    }
+
+    private static void triggerWeaponActive() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.screen != null || mc.getConnection() == null) {
+            return;
+        }
+        PacketDistributor.sendToServer(new WeaponActivePayload());
     }
 
     /**

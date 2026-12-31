@@ -74,6 +74,17 @@ public final class AstrumDataComponents {
                     .persistent(HomeStoneBinding.CODEC)
                     .networkSynchronized(HomeStoneBinding.STREAM_CODEC));
 
+    /**
+     * The character bound to a forged signature weapon ({@code astrum:character_weapon}).
+     *
+     * <p>Kept distinct from {@link #CHARACTER_ID} so card stamping ({@code CardStamp}) and weapon
+     * forging ({@code WeaponForge}) remain cleanly separated.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ResourceLocation>> WEAPON_CHARACTER_ID =
+            DATA_COMPONENTS.registerComponentType("weapon_character_id", builder -> builder
+                    .persistent(ResourceLocation.CODEC)
+                    .networkSynchronized(ResourceLocation.STREAM_CODEC));
+
     private AstrumDataComponents() {
     }
 

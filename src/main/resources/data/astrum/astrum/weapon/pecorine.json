@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "characterId": "astrum:pecorine",
+  "displayName": "公主之剑",
+  "lore": "佩可莉姆所使用的『皇家装备』的真正形态，解放沉睡之力后的王家圣剑。",
+  "style": "melee",
+  "stats": {
+    "attackDamage": 9.0,
+    "attackSpeed": -2.4,
+    "magicAttack": 0.0,
+    "critChance": 0.06,
+    "reach": 0.5,
+    "magicCastDamage": 0.0,
+    "castCooldownTicks": 14,
+    "vfxColor": "#FFD452"
+  },
+  "resonance": {
+    "skillMultiplier": 1.25,
+    "skillTierBonus": 1,
+    "ubDamageMultiplier": 1.25,
+    "ubTierBonus": 1,
+    "ubChargeRefund": 0.0,
+    "ubExtraCritChance": 0.0,
+    "ubRangeBonus": 0.0,
+    "summary": "技能伤/自疗/护盾 +25% 且增益+1档；UB 伤害 +25% 且双防/攻增益+1档"
+  },
+  "recipe": [
+    {
+      "item": "minecraft:netherite_ingot",
+      "count": 1
+    },
+    {
+      "item": "astrum:memory_token",
+      "count": 8
+    },
+    {
+      "item": "minecraft:gold_block",
+      "count": 2
+    }
+  ]
+}

@@ -1,10 +1,11 @@
 package com.astrum.pcrd.impl.world;
 
 import com.astrum.pcrd.impl.config.ServerConfig;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
+import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
+import java.util.PriorityQueue;
+import java.util.HashSet;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -12,6 +13,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.FireChargeItem;
@@ -58,14 +61,14 @@ public final class ClanBattleArenaGuard {
     private static final int COLOR_GOLD = 0xFFCC44;
     private static final int COLOR_AQUA = 0x66EEFF;
 
-    /** Repair delay for normal damaged floor/pillar/debris blocks (~3.5 s so hits feel impactful before healing). */
-    static final int NORMAL_REPAIR_DELAY_TICKS = 70;
-    /** Repair delay for mission-critical blocks (Altar, Return Portal, Bedrock, Barrier shell). */
-    static final int CRITICAL_REPAIR_DELAY_TICKS = 10;
     /** Max setBlock mutations per server tick so huge Boss craters heal smoothly with zero lag spikes. */
-    static final int MAX_REPAIRS_PER_TICK = 96;
+    static final int MAX_REPAIRS_PER_TICK = 128;
     /** Max shimmer particles spawned per tick during self-healing. */
-    static final int MAX_HEAL_PARTICLES_PER_TICK = 20;
+    static final int MAX_HEAL_PARTICLES_PER_TICK = 16;
+    /** Calm grace period after the last hostile mob dies before post-combat repair runs (~2 s). */
+    static final int POST_COMBAT_GRACE_TICKS = 40;
+    /** Hard safety ceiling per repair pass (~12 s) so a sweep can never stay permanently active. */
+    static final int MAX_REPAIR_PASS_TICKS = 240;
 
     private static final int WIDTH = ClanBattleBlueprint.WALL_R * 2 + 1; // 75 (-37..37)
     private static final int COMBAT_MAX_Y = 75; // Fast combat scan: Y=62..75 (floor, walls, pillars, altar, lower air)
@@ -76,10 +79,20 @@ public final class ClanBattleArenaGuard {
     private static final int SKY_LAYERS = ClanBattleBlueprint.CEILING_Y - SKY_MIN_Y + 1; // 22
     private static final int SKY_VOLUME = WIDTH * WIDTH * SKY_LAYERS;
 
-    private static final Map<Long, Long> PENDING_REPAIRS = new LinkedHashMap<>();
+    /** Bottom-up repair queue (ascending Y so supporting blocks always restore before signs/lanterns). */
+    private static final PriorityQueue<BlockPos> REPAIR_QUEUE =
+            new PriorityQueue<>(Comparator.comparingInt(BlockPos::getY));
+    private static final Set<Long> QUEUED_KEYS = new HashSet<>();
+
+    private static boolean repairInProgress = false;
+    private static boolean combatScanDone = false;
+    private static boolean skyScanDone = false;
     private static int combatCursor = 0;
     private static int skyCursor = 0;
-    private static int acceleratedSweepTicks = 0;
+    private static int repairPassTicks = 0;
+    private static int repairedInPass = 0;
+    private static boolean combatWasActive = false;
+    private static int postCombatGraceTicks = 0;
 
     private ClanBattleArenaGuard() {
     }
@@ -96,17 +109,40 @@ public final class ClanBattleArenaGuard {
         NeoForge.EVENT_BUS.addListener(ClanBattleArenaGuard::onServerStopping);
     }
 
-    /** Triggers an accelerated full-arena self-healing sweep (e.g., right after defeating a Boss). */
+    /**
+     * Starts a single finite full-arena self-healing pass (e.g., after defeating a Boss).
+     * Never loops infinitely and automatically pauses/cancels if active combat resumes.
+     */
     public static void triggerFullRepairSweep() {
-        acceleratedSweepTicks = Math.max(acceleratedSweepTicks, 120);
+        REPAIR_QUEUE.clear();
+        QUEUED_KEYS.clear();
+        combatCursor = 0;
+        skyCursor = 0;
+        combatScanDone = false;
+        skyScanDone = false;
+        repairPassTicks = 0;
+        repairedInPass = 0;
+        repairInProgress = true;
+    }
+
+    /** {@return whether a finite post-combat repair pass is currently running} */
+    static boolean isRepairActive() {
+        return repairInProgress;
     }
 
     /** Clears all in-memory repair cursors & queues on server stop or tests. */
     public static void clearState() {
-        PENDING_REPAIRS.clear();
+        REPAIR_QUEUE.clear();
+        QUEUED_KEYS.clear();
         combatCursor = 0;
         skyCursor = 0;
-        acceleratedSweepTicks = 0;
+        combatScanDone = false;
+        skyScanDone = false;
+        repairInProgress = false;
+        repairPassTicks = 0;
+        repairedInPass = 0;
+        combatWasActive = false;
+        postCombatGraceTicks = 0;
     }
 
     // ------------------------------------------------------------------ Event-level Anti-Destruction
@@ -238,7 +274,7 @@ public final class ClanBattleArenaGuard {
             return;
         }
         boolean hasPlayers = !arena.players().isEmpty();
-        if (!hasPlayers && PENDING_REPAIRS.isEmpty() && acceleratedSweepTicks <= 0) {
+        if (!hasPlayers && !repairInProgress && !combatWasActive) {
             return;
         }
         if (!GuildhouseSavedData.get(server).isClanBattleBuilt()) {
@@ -246,24 +282,84 @@ public final class ClanBattleArenaGuard {
         }
 
         long nowTick = arena.getGameTime();
-        boolean fast = acceleratedSweepTicks > 0;
-        if (fast) {
-            acceleratedSweepTicks--;
-        }
 
         // 1. Clamp any flying modded Boss/mob that clipped above Y=96 or beyond ±35.5
         if (hasPlayers && (nowTick % 10L == 0L)) {
             clampEscapingMobs(arena);
         }
 
-        // 2. Incremental blueprint scan (fast combat volume + upper sky/Barrier volume)
-        int combatBudget = fast ? 3_200 : 1_600;
-        int skyBudget = fast ? 1_200 : 600;
-        scanSlice(arena, nowTick, ClanBattleBlueprint.MIN_Y, COMBAT_LAYERS, COMBAT_VOLUME, combatBudget, true, fast);
-        scanSlice(arena, nowTick, SKY_MIN_Y, SKY_LAYERS, SKY_VOLUME, skyBudget, false, fast);
+        // 2. Combat detection: NEVER continuously scan or repair terrain while a fight is active
+        boolean inCombat = hasActiveCombat(arena);
+        if (inCombat) {
+            combatWasActive = true;
+            postCombatGraceTicks = POST_COMBAT_GRACE_TICKS;
+            if (repairInProgress) {
+                cancelActiveRepair();
+            }
+            return;
+        }
 
-        // 3. Apply due repairs with smooth per-tick budget & shimmer particles
-        applyDueRepairs(arena, nowTick);
+        // 3. When combat ends, wait a short calm grace period then run ONE finite repair sweep
+        if (combatWasActive) {
+            if (postCombatGraceTicks > 0) {
+                postCombatGraceTicks--;
+                return;
+            }
+            combatWasActive = false;
+            if (!repairInProgress) {
+                triggerFullRepairSweep();
+            }
+        }
+
+        // 4. Finite one-shot blueprint repair pass (stops cleanly once complete; never loops!)
+        if (!repairInProgress) {
+            return;
+        }
+        repairPassTicks++;
+        if (!combatScanDone) {
+            scanOnce(arena, ClanBattleBlueprint.MIN_Y, COMBAT_VOLUME, 4_000, true);
+        }
+        if (!skyScanDone) {
+            scanOnce(arena, SKY_MIN_Y, SKY_VOLUME, 2_500, false);
+        }
+        applyQueuedRepairs(arena);
+
+        boolean finished = (combatScanDone && skyScanDone && REPAIR_QUEUE.isEmpty())
+                || repairPassTicks >= MAX_REPAIR_PASS_TICKS;
+        if (finished) {
+            int totalRepaired = repairedInPass;
+            cancelActiveRepair();
+            if (totalRepaired > 0 && hasPlayers) {
+                Component done = Component.literal(
+                        "[公会战] 战场结界修复完毕（已还原 " + totalRepaired + " 处受损方块）。")
+                        .withColor(COLOR_AQUA);
+                for (ServerPlayer p : arena.players()) {
+                    p.sendSystemMessage(done);
+                }
+            }
+        }
+    }
+
+    private static void cancelActiveRepair() {
+        repairInProgress = false;
+        combatScanDone = false;
+        skyScanDone = false;
+        combatCursor = 0;
+        skyCursor = 0;
+        repairPassTicks = 0;
+        repairedInPass = 0;
+        REPAIR_QUEUE.clear();
+        QUEUED_KEYS.clear();
+    }
+
+    private static boolean hasActiveCombat(ServerLevel arena) {
+        AABB box = new AABB(-48, 50, -48, 48, 130, 48);
+        return !arena.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e.isAlive() && !(e instanceof Player)
+                        && (e instanceof Monster
+                                || e.getTags().contains("astrum_clan_boss")
+                                || (e instanceof Mob m && m.getTarget() instanceof Player)))
+                .isEmpty();
     }
 
     private static void clampEscapingMobs(ServerLevel arena) {
@@ -280,58 +376,54 @@ public final class ClanBattleArenaGuard {
         }
     }
 
-    private static void scanSlice(
-            ServerLevel arena, long nowTick, int minY, int layers, int totalVolume,
-            int budget, boolean isCombat, boolean fast) {
+    private static void scanOnce(
+            ServerLevel arena, int minY, int totalVolume, int budget, boolean isCombat) {
         int cursor = isCombat ? combatCursor : skyCursor;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int r = ClanBattleBlueprint.WALL_R;
 
-        for (int step = 0; step < budget; step++) {
-            int idx = cursor;
-            cursor++;
-            if (cursor >= totalVolume) {
-                cursor = 0;
-            }
-            int x = (idx % WIDTH) - r;
-            int rem = idx / WIDTH;
+        for (int step = 0; step < budget && cursor < totalVolume; step++, cursor++) {
+            int x = (cursor % WIDTH) - r;
+            int rem = cursor / WIDTH;
             int z = (rem % WIDTH) - r;
             int y = minY + (rem / WIDTH);
 
             pos.set(x, y, z);
+            if (!arena.isLoaded(pos)) {
+                continue;
+            }
             BlockState expected = ClanBattleBlueprint.expectedAt(x, y, z);
             BlockState actual = arena.getBlockState(pos);
             if (!ClanBattleBlueprint.matches(actual, expected)) {
                 long key = pos.asLong();
-                long delay = (fast || AstrumDimensions.isClanCriticalBlock(x, y, z))
-                        ? CRITICAL_REPAIR_DELAY_TICKS
-                        : NORMAL_REPAIR_DELAY_TICKS;
-                long dueTick = nowTick + delay;
-                PENDING_REPAIRS.merge(key, dueTick, Math::min);
+                if (QUEUED_KEYS.add(key)) {
+                    REPAIR_QUEUE.add(pos.immutable());
+                }
             }
         }
 
         if (isCombat) {
             combatCursor = cursor;
+            if (cursor >= totalVolume) {
+                combatScanDone = true;
+            }
         } else {
             skyCursor = cursor;
+            if (cursor >= totalVolume) {
+                skyScanDone = true;
+            }
         }
     }
 
-    private static void applyDueRepairs(ServerLevel arena, long nowTick) {
-        if (PENDING_REPAIRS.isEmpty()) {
+    private static void applyQueuedRepairs(ServerLevel arena) {
+        if (REPAIR_QUEUE.isEmpty()) {
             return;
         }
         int repaired = 0;
         int particles = 0;
-        Iterator<Map.Entry<Long, Long>> it = PENDING_REPAIRS.entrySet().iterator();
-        while (it.hasNext() && repaired < MAX_REPAIRS_PER_TICK) {
-            Map.Entry<Long, Long> entry = it.next();
-            if (entry.getValue() > nowTick) {
-                continue;
-            }
-            it.remove();
-            BlockPos pos = BlockPos.of(entry.getKey());
+        while (!REPAIR_QUEUE.isEmpty() && repaired < MAX_REPAIRS_PER_TICK) {
+            BlockPos pos = REPAIR_QUEUE.poll();
+            QUEUED_KEYS.remove(pos.asLong());
             int x = pos.getX(), y = pos.getY(), z = pos.getZ();
             BlockState expected = ClanBattleBlueprint.expectedAt(x, y, z);
             BlockState actual = arena.getBlockState(pos);
@@ -345,6 +437,7 @@ public final class ClanBattleArenaGuard {
                 GuildhouseBuilder.applyClanBattleSignText(arena, pos, false);
             }
             repaired++;
+            repairedInPass++;
             if (particles < MAX_HEAL_PARTICLES_PER_TICK && !expected.is(Blocks.BARRIER)) {
                 arena.sendParticles(ParticleTypes.END_ROD,
                         x + 0.5, y + 0.6, z + 0.5, 2, 0.25, 0.25, 0.25, 0.02);

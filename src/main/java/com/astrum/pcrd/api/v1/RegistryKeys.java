@@ -20,6 +20,12 @@ public final class RegistryKeys {
     public static final ResourceKey<Registry<CharacterDef>> CHARACTERS =
             ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath("astrum", "character"));
 
+    /**
+     * The signature weapon registry, loaded from {@code data/<namespace>/astrum/weapon/<id>.json}.
+     */
+    public static final ResourceKey<Registry<WeaponDef>> WEAPONS =
+            ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath("astrum", "weapon"));
+
     private RegistryKeys() {
     }
 }

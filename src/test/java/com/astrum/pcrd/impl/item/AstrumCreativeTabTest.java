@@ -49,9 +49,10 @@ class AstrumCreativeTabTest {
 
     /** Every item this build registers, in the order the tab must show them. */
     private static final List<String> EXPECTED_ORDER = List.of(
-            // The card family, then the book, then the rest in path order (home_stone, memory_token, rice_bowl).
+            // The card family, then the book, then the rest in path order.
             "astrum:character_card",
             "astrum:character_book",
+            "astrum:character_weapon",
             "astrum:home_stone",
             "astrum:memory_token",
             "astrum:rice_bowl");

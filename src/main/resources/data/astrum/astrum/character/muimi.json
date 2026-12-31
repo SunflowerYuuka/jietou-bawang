@@ -290,11 +290,13 @@
         "baseName": "天楼回刃斩",
         "tier2": {
           "name": "天楼回刃斩+"
-        }
+        },
+        "icon": "astrum:textures/gui/skillicon/muimi_sp1.png"
       },
       {
         "skill": "sp2",
-        "baseName": "天楼闪薙斩"
+        "baseName": "天楼闪薙斩",
+        "icon": "astrum:textures/gui/skillicon/muimi_sp2.png"
       },
       {
         "skill": "ex",

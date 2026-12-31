@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "characterId": "astrum:kyoka",
+  "displayName": "宇宙蓝色魔杖",
+  "lore": "镜华常用的蓝宝玉魔杖，蕴含高阶水龙魔力，凝聚星霜极光一击必杀。",
+  "style": "magic",
+  "stats": {
+    "attackDamage": 4.0,
+    "attackSpeed": -2.3,
+    "magicAttack": 10.0,
+    "critChance": 0.1,
+    "reach": 0.5,
+    "magicCastDamage": 9.5,
+    "castCooldownTicks": 13,
+    "vfxColor": "#45B3FF"
+  },
+  "resonance": {
+    "skillMultiplier": 1.3,
+    "skillTierBonus": 1,
+    "ubDamageMultiplier": 1.3,
+    "ubTierBonus": 1,
+    "ubChargeRefund": 0.0,
+    "ubExtraCritChance": 0.2,
+    "ubRangeBonus": 1.5,
+    "summary": "技能魔攻增益+1档、魔伤 +30%；UB 单体爆发 +30% 且额外 +20% 暴击"
+  },
+  "recipe": [
+    {
+      "item": "minecraft:netherite_ingot",
+      "count": 1
+    },
+    {
+      "item": "astrum:memory_token",
+      "count": 8
+    },
+    {
+      "item": "minecraft:heart_of_the_sea",
+      "count": 1
+    }
+  ]
+}

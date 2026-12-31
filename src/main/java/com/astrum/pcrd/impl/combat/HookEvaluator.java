@@ -3,9 +3,11 @@ package com.astrum.pcrd.impl.combat;
 import com.astrum.pcrd.Astrum;
 import com.astrum.pcrd.api.v1.CharacterDef;
 import com.astrum.pcrd.api.v1.EffectHook;
+import com.astrum.pcrd.api.v1.WeaponDef;
 import com.astrum.pcrd.impl.effect.SkillEntryBuffs;
 import com.astrum.pcrd.impl.growth.ExperienceKernel;
 import com.astrum.pcrd.impl.growth.GrowthMultiplier;
+import com.astrum.pcrd.impl.weapon.WeaponResonance;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -78,12 +80,17 @@ public final class HookEvaluator {
         // rather than off the roster keeps this per-character (two players can own the same character at
         // different levels, and CharacterDef is shared registry data).
         int level = levelOf(ctx.growth());
+        Optional<WeaponDef.Resonance> resonance = WeaponResonance.activeFor(ctx.attacker(), ctx.characterId());
+        double weaponSkillScale = resonance.map(WeaponDef.Resonance::skillMultiplier).orElse(1.0);
+        int weaponTierBonus = resonance.map(WeaponDef.Resonance::skillTierBonus).orElse(0);
         HookPlan.Outcome outcome = HookPlan.fireTiered(hooks, facts,
                 chance -> roll(chance, ctx.attacker()),
-                // `forCharacter` composes growth (once) and `forHook` tags the amounts this hook authors with
-                // its own crit multiplier, so the flush can use 「本技能 4 倍」 instead of the player's global.
+                // `forCharacter` composes growth (once), `withMultiplierScale` applies main-hand signature
+                // weapon resonance when active, and `forHook` tags per-skill crit multipliers.
                 (index, hook, tier) -> Optional.ofNullable(
-                        EffectExecutors.run(hook, ctx.forCharacter().forHook(hook), tier)),
+                        EffectExecutors.run(hook,
+                                ctx.forCharacter().withMultiplierScale(weaponSkillScale).forHook(hook),
+                                WeaponResonance.boostTier(tier, weaponTierBonus))),
                 invalid -> warnInvalid(invalid, ctx),
                 before, level,
                 // 「持有某状态才生效的分支」: the one game-bound answer the pure decision step cannot compute.

@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "characterId": "astrum:saren",
+  "displayName": "辉煌羽饰",
+  "lore": "咲恋常戴的羽翼发饰，展翅之时令全队士气与能量沸腾。",
+  "style": "melee",
+  "stats": {
+    "attackDamage": 8.0,
+    "attackSpeed": -2.2,
+    "magicAttack": 0.0,
+    "critChance": 0.06,
+    "reach": 0.25,
+    "magicCastDamage": 0.0,
+    "castCooldownTicks": 14,
+    "vfxColor": "#FFD95E"
+  },
+  "resonance": {
+    "skillMultiplier": 1.35,
+    "skillTierBonus": 1,
+    "ubDamageMultiplier": 1.25,
+    "ubTierBonus": 1,
+    "ubChargeRefund": 0.15,
+    "ubExtraCritChance": 0.0,
+    "ubRangeBonus": 1.5,
+    "summary": "技能全队充能与溅射 +35%；UB 凤凰之剑伤害 +25% 并返还 15% TP"
+  },
+  "recipe": [
+    {
+      "item": "minecraft:diamond",
+      "count": 4
+    },
+    {
+      "item": "astrum:memory_token",
+      "count": 8
+    },
+    {
+      "item": "minecraft:glowstone",
+      "count": 8
+    }
+  ]
+}

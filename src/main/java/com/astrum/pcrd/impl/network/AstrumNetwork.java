@@ -23,6 +23,8 @@ import com.astrum.pcrd.impl.ub.CastGate;
 import com.astrum.pcrd.impl.ub.SyncGate;
 import com.astrum.pcrd.impl.ub.UbService;
 import java.util.ArrayList;
+import com.astrum.pcrd.impl.item.CharacterWeaponItem;
+import com.astrum.pcrd.impl.weapon.WeaponForge;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -101,7 +103,7 @@ public final class AstrumNetwork {
      * {@code PayloadRegistrar}, which is what makes the mismatch a connect-time refusal rather than a
      * misparsed packet.
      */
-    public static final String PROTOCOL_VERSION = "7";
+    public static final String PROTOCOL_VERSION = "9";
 
     /**
      * How often the party's tier-3 mask is re-resolved when the party itself has not changed.
@@ -188,11 +190,17 @@ public final class AstrumNetwork {
                         AstrumNetwork::handleFeedDish)
                 .playToClient(FeedDishResultPayload.TYPE, FeedDishResultPayload.STREAM_CODEC,
                         AstrumNetwork::handleFeedDishResult)
+                .playToServer(ForgeWeaponPayload.TYPE, ForgeWeaponPayload.STREAM_CODEC,
+                        AstrumNetwork::handleForgeWeapon)
+                .playToClient(ForgeWeaponResultPayload.TYPE, ForgeWeaponResultPayload.STREAM_CODEC,
+                        AstrumNetwork::handleForgeWeaponResult)
+                .playToServer(WeaponActivePayload.TYPE, WeaponActivePayload.STREAM_CODEC,
+                        AstrumNetwork::handleWeaponActive)
                 .playToClient(UbVfxPayload.TYPE, UbVfxPayload.STREAM_CODEC,
                         AstrumNetwork::handleUbVfx);
         Astrum.LOGGER.info("astrum: payloads registered (charge_sync, party_sync, ub_cast, "
                 + "ub_cast_feedback, roster_sync, party_edit, party_edit_result, feed_dish, "
-                + "feed_dish_result, ub_vfx) — protocol {}",
+                + "feed_dish_result, forge_weapon, forge_weapon_result, weapon_active, ub_vfx) — protocol {}",
                 PROTOCOL_VERSION);
     }
 
@@ -333,6 +341,32 @@ public final class AstrumNetwork {
     /** Receives the server's dish feeding outcome for inline banner display inside the Character Book. */
     private static void handleFeedDishResult(FeedDishResultPayload payload, IPayloadContext context) {
         ClientBookFeedback.acceptFeed(payload, context.player().level().getGameTime());
+    }
+
+    /** Handles an in-book signature weapon forge request authoritatively on the server. */
+    private static void handleForgeWeapon(ForgeWeaponPayload payload, IPayloadContext context) {
+        if (!(context.player() instanceof ServerPlayer player)) {
+            return;
+        }
+        WeaponForge.Result res = WeaponForge.tryForge(player, payload.characterId());
+        PacketDistributor.sendToPlayer(player,
+                new ForgeWeaponResultPayload(payload.characterId(), res.outcome(), res.weaponName()));
+    }
+
+    /** Delivers weapon forge feedback to the Character Book toast banner. */
+    private static void handleForgeWeaponResult(ForgeWeaponResultPayload payload, IPayloadContext context) {
+        if (context.player() == null) {
+            return;
+        }
+        ClientBookFeedback.acceptForge(payload, context.player().level().getGameTime());
+    }
+
+    /** Activates the active skill of the player's currently equipped signature weapon. */
+    private static void handleWeaponActive(WeaponActivePayload payload, IPayloadContext context) {
+        if (!(context.player() instanceof ServerPlayer player)) {
+            return;
+        }
+        CharacterWeaponItem.activateEquipped(player);
     }
 
     /** Queues one UB cast's multi-stage world light VFX and optional side banner on the client. */

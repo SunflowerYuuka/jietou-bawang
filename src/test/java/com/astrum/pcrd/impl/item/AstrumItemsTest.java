@@ -57,8 +57,8 @@ class AstrumItemsTest {
     @Test
     void everyThemedItemHasAModelThatPointsAtARealTexture() {
         Map<String, String> ids = AstrumItems.themedItemIds();
-        // Four ids: the card, the book, the token, and the Guildhouse home stone.
-        assertEquals(4, ids.size(), "card, book, token and home_stone: " + ids.keySet());
+        // Five ids: the card, the book, the token, the Guildhouse home stone, and the signature weapon.
+        assertEquals(5, ids.size(), "card, book, token, home_stone and character_weapon: " + ids.keySet());
 
         for (Map.Entry<String, String> entry : ids.entrySet()) {
             ResourceLocation id = ResourceLocation.parse(entry.getKey());

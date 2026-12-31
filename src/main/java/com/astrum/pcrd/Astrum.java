@@ -11,6 +11,7 @@ import com.astrum.pcrd.impl.growth.GrowthEvents;
 import com.astrum.pcrd.impl.item.AstrumItems;
 import com.astrum.pcrd.impl.network.AstrumNetwork;
 import com.astrum.pcrd.impl.registry.CharacterRegistry;
+import com.astrum.pcrd.impl.registry.WeaponRegistry;
 import com.astrum.pcrd.impl.ub.EffectsOnlySink;
 import com.astrum.pcrd.impl.ub.UbParticles;
 import com.astrum.pcrd.impl.world.AstrumWorld;
@@ -31,6 +32,7 @@ public final class Astrum {
         ServerConfig.register(container);
         ClientConfig.register(container);
         CharacterRegistry.register(modBus);
+        WeaponRegistry.register(modBus);
         Attachments.register(modBus);
         AstrumItems.register(modBus);
         AstrumNetwork.register(modBus);

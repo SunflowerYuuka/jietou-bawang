@@ -80,9 +80,17 @@ class GuildhouseWorldTest {
         assertEquals(Blocks.BARRIER, ClanBattleBlueprint.expectedAt(37, 80, 0).getBlock());
         assertEquals(Blocks.BARRIER, ClanBattleBlueprint.expectedAt(-37, 64, 37).getBlock());
 
-        // Open combat air inside the 73x73 colosseum so Boss-placed debris gets auto-cleaned
+        // Open combat air inside the 73x73 colosseum; all air variants (CAVE_AIR / VOID_AIR) must match AIR
         assertEquals(Blocks.AIR, ClanBattleBlueprint.expectedAt(10, 70, -10).getBlock());
         assertEquals(Blocks.AIR, ClanBattleBlueprint.expectedAt(0, 96, 0).getBlock());
+        assertTrue(ClanBattleBlueprint.matches(Blocks.CAVE_AIR.defaultBlockState(), Blocks.AIR.defaultBlockState()));
+        assertTrue(ClanBattleBlueprint.matches(Blocks.VOID_AIR.defaultBlockState(), Blocks.AIR.defaultBlockState()));
+        ClanBattleArenaGuard.clearState();
+        assertFalse(ClanBattleArenaGuard.isRepairActive());
+        ClanBattleArenaGuard.triggerFullRepairSweep();
+        assertTrue(ClanBattleArenaGuard.isRepairActive());
+        ClanBattleArenaGuard.clearState();
+        assertFalse(ClanBattleArenaGuard.isRepairActive());
 
         // Critical block priority classification
         assertTrue(AstrumDimensions.isClanCriticalBlock(0, 65, 0));
