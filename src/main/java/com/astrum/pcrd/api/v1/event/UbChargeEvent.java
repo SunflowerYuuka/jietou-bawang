@@ -1,9 +1,11 @@
 package com.astrum.pcrd.api.v1.event;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.ICancellableEvent;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Posted on {@code NeoForge.EVENT_BUS} before a character's UB gauge gains (or loses) charge.
@@ -14,6 +16,7 @@ import org.jetbrains.annotations.ApiStatus;
 @ApiStatus.Experimental
 public class UbChargeEvent extends Event implements ICancellableEvent {
 
+    private final @Nullable ServerPlayer player;
     private final ResourceLocation characterId;
     private double amount;
 
@@ -22,8 +25,23 @@ public class UbChargeEvent extends Event implements ICancellableEvent {
      * @param amount      charge points to add; negative values drain the gauge
      */
     public UbChargeEvent(ResourceLocation characterId, double amount) {
+        this(null, characterId, amount);
+    }
+
+    /**
+     * @param player      the player whose UB gauge is changing (may be {@code null} in pure unit tests)
+     * @param characterId the character whose gauge changes, e.g. {@code astrum:djeeta}
+     * @param amount      charge points to add; negative values drain the gauge
+     */
+    public UbChargeEvent(@Nullable ServerPlayer player, ResourceLocation characterId, double amount) {
+        this.player = player;
         this.characterId = characterId;
         this.amount = amount;
+    }
+
+    /** {@return the server player whose UB gauge is changing, or {@code null} in synthetic test events} */
+    public @Nullable ServerPlayer player() {
+        return player;
     }
 
     /**

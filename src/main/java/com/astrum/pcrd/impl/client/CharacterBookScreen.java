@@ -775,7 +775,7 @@ public final class CharacterBookScreen extends Screen {
     private void drawForge(GuiGraphics g, int mouseX, int mouseY) {
         Box strip = layout.forgeCharStripBox();
         PcrBookUi.drawSubCard(g, strip);
-        g.drawString(font, Component.translatable(BookText.KEY_FEED_PICK_CHAR).getString(),
+        g.drawString(font, Component.translatable(BookText.KEY_FORGE_PICK_CHAR).getString(),
                 strip.x() + 6, strip.y() + 2, PcrBookUi.INK_SECONDARY, false);
 
         List<RosterSyncPayload.Entry> entries = ClientRosterCache.entries();

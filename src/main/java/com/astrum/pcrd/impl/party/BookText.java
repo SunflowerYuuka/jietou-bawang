@@ -428,6 +428,7 @@ public final class BookText {
     public static final String KEY_TAB_SKILLS = "astrum.book.tab.skills";
     public static final String KEY_TAB_FORGE = "astrum.book.tab.forge";
     public static final String KEY_FORGE_HINT = "astrum.book.forge.hint";
+    public static final String KEY_FORGE_PICK_CHAR = "astrum.book.forge.pick_char";
     public static final String KEY_FORGE_BTN = "astrum.book.forge.btn";
     public static final String KEY_FORGE_LOCKED_BTN = "astrum.book.forge.locked_btn";
     public static final String KEY_FORGE_MATERIALS = "astrum.book.forge.materials";
@@ -484,7 +485,7 @@ public final class BookText {
                 KEY_GROWTH_EXP, KEY_GROWTH_AFFECTION, KEY_GROWTH_NEXT, KEY_GROWTH_MAX,
                 KEY_FEED_ROUTE, KEY_UNKNOWN_CHARACTER, KEY_REFUSED,
                 KEY_TAB_BOARD, KEY_TAB_ROSTER, KEY_TAB_FEED, KEY_TAB_SKILLS, KEY_TAB_FORGE,
-                KEY_FORGE_HINT, KEY_FORGE_BTN, KEY_FORGE_LOCKED_BTN, KEY_FORGE_MATERIALS,
+                KEY_FORGE_HINT, KEY_FORGE_PICK_CHAR, KEY_FORGE_BTN, KEY_FORGE_LOCKED_BTN, KEY_FORGE_MATERIALS,
                 KEY_FORGE_RESONANCE, KEY_FORGE_NO_WEAPON, KEY_FORGE_UNLOCKED, KEY_FORGE_LOCKED,
                 KEY_FORGE_OK, KEY_FORGE_MISSING, KEY_FORGE_NOT_MAX, KEY_FORGE_FAILED,
                 KEY_FEED_LEGEND, KEY_FEED_HINT, KEY_FEED_PICK_CHAR, KEY_FEED_PANTRY, KEY_FEED_NO_DISHES,

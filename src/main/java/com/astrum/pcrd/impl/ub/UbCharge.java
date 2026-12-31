@@ -71,7 +71,7 @@ public final class UbCharge {
      * @return {@code true} if the gauge actually changed
      */
     public static boolean apply(ServerPlayer player, ResourceLocation characterId, double delta) {
-        UbChargeEvent event = NeoForge.EVENT_BUS.post(new UbChargeEvent(characterId, delta));
+        UbChargeEvent event = NeoForge.EVENT_BUS.post(new UbChargeEvent(player, characterId, delta));
         if (event.isCanceled()) {
             return false;
         }

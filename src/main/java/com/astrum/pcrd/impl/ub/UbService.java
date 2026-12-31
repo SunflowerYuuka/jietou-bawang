@@ -149,7 +149,7 @@ public final class UbService {
         // the order is asserted by a test rather than by this comment.
         UbTransaction.commit(paid,
                 next -> player.setData(Attachments.UB_STATE, next),
-                () -> announce(new UbActivatedEvent(characterId, slot, enhanced)),
+                () -> announce(new UbActivatedEvent(player, characterId, slot, enhanced)),
                 () -> settle(player, characterId, def, tier, enhanced));
         // Main-hand signature weapon resonance: optional post-cast UB charge refund (stacks independently of 6★).
         WeaponResonance.activeFor(player, characterId).ifPresent(res -> {
