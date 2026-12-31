@@ -118,7 +118,12 @@
         }
       ]
     },
-    "icon": "astrum:textures/gui/skillicon/kurumi_ub.png"
+    "icon": "astrum:textures/gui/skillicon/kurumi_ub.png",
+    "vfx": {
+      "style": "shockwave",
+      "primaryColor": "#A8D8FF",
+      "secondaryColor": "#FFE985"
+    }
   },
   "growth": {
     "expBase": 100,

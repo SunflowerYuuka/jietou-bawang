@@ -152,6 +152,40 @@ public final class ClientKeyBindings {
         return CONFIG_SCREEN.matches(key, scanCode);
     }
 
+    /**
+     * {@return whether a raw mouse-button event belongs to the cast key}
+     *
+     * <p>{@link KeyMapping#matches(int, int)} only checks keyboard bindings ({@code KEYSYM} /
+     * {@code SCANCODE}) and always returns {@code false} when the binding is a mouse button such as a
+     * side button ({@code GLFW_MOUSE_BUTTON_4} / {@code -5}). Mouse events must therefore go through
+     * {@link KeyMapping#matchesMouse(int)}.
+     *
+     * @param button GLFW mouse button code from the event
+     */
+    public static boolean matchesCastMouse(int button) {
+        return UB_CAST.matchesMouse(button);
+    }
+
+    /**
+     * {@return whether a raw mouse-button event belongs to the preset wheel key} (same reasoning as
+     * {@link #matchesCastMouse})
+     *
+     * @param button GLFW mouse button code from the event
+     */
+    public static boolean matchesPresetMouse(int button) {
+        return UB_PRESET.matchesMouse(button);
+    }
+
+    /**
+     * {@return whether a raw mouse-button event belongs to the config key} (same reasoning as
+     * {@link #matchesCastMouse})
+     *
+     * @param button GLFW mouse button code from the event
+     */
+    public static boolean matchesConfigMouse(int button) {
+        return CONFIG_SCREEN.matchesMouse(button);
+    }
+
     /** {@return the platform name of a GLFW key, for the registration log line} */
     private static String keyName(int glfwKey) {
         return InputConstants.Type.KEYSYM.getOrCreate(glfwKey).getDisplayName().getString();

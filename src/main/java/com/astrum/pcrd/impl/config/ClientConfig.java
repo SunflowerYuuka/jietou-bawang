@@ -169,13 +169,20 @@ public final class ClientConfig {
         /** Draw the UB's particle burst when a cast is accepted. */
         public final ModConfigSpec.BooleanValue enableUbCastEffect;
 
+        /** Draw the slim 0.8s right-edge UB skill name banner when the local player casts a UB. */
+        public final ModConfigSpec.BooleanValue enableUbBanner;
+
         private EffectOptions(ModConfigSpec.Builder builder) {
             builder.push("effect");
             enableUbCastEffect = builder
-                    .comment(" 释放 UB 时是否显示粒子爆发（官方特效贴图切出的斩击环 + 上浮光点，世界坐标、约 1 秒）",
+                    .comment(" 释放 UB 时是否显示世界空间光效粒子（多阶段日系光效，世界坐标、约 0.8 秒）",
                             " 关掉只是不生成粒子：伤害、冷却、充能都由服务端决定，不受影响",
                             " 粒子不挡输入、不暂停游戏，随视角转、会被方块遮挡")
                     .define("enableUbCastEffect", true);
+            enableUbBanner = builder
+                    .comment(" 释放 UB 时是否在屏幕右侧边缘滑出 0.8 秒半透明必杀技名条（含头像与技能名）",
+                            " 仅展示在屏幕边缘，不遮挡准星、不挡输入，可随时关闭")
+                    .define("enableUbBanner", true);
             builder.pop();
         }
     }

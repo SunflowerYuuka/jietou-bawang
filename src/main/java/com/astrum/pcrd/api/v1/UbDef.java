@@ -37,7 +37,8 @@ import org.jetbrains.annotations.ApiStatus;
  */
 @ApiStatus.Experimental
 public record UbDef(UbTier base, UbTier enhanced, Optional<ResourceLocation> icon,
-                    Optional<SecondRotation> secondRotation, Optional<UbHooks> landHooks) {
+                    Optional<SecondRotation> secondRotation, Optional<UbHooks> landHooks,
+                    Optional<UbVfxDef> vfx) {
 
     public static final Codec<UbDef> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             UbTier.CODEC.fieldOf("base").forGetter(UbDef::base),
@@ -50,13 +51,16 @@ public record UbDef(UbTier base, UbTier enhanced, Optional<ResourceLocation> ico
             // written before it existed declares no UB debuff and keeps loading with none. It lives here
             // rather than on UbTier because the per-tier shape is the same question this record already
             // answers (which rung carries what) — see UbHooks' javadoc.
-            UbHooks.CODEC.optionalFieldOf("landHooks").forGetter(UbDef::landHooks)
+            UbHooks.CODEC.optionalFieldOf("landHooks").forGetter(UbDef::landHooks),
+            // Data-driven UB visual archetype and two-tone light palette; optional for backward compatibility.
+            UbVfxDef.CODEC.optionalFieldOf("vfx").forGetter(UbDef::vfx)
     ).apply(instance, UbDef::new));
 
     public UbDef {
         icon = icon == null ? Optional.empty() : icon;
         secondRotation = secondRotation == null ? Optional.empty() : secondRotation;
         landHooks = landHooks == null ? Optional.empty() : landHooks;
+        vfx = vfx == null ? Optional.empty() : vfx;
     }
 
     /** The two-argument form every character written before the ultimate had a picture uses. */
@@ -73,6 +77,17 @@ public record UbDef(UbTier base, UbTier enhanced, Optional<ResourceLocation> ico
     public UbDef(UbTier base, UbTier enhanced, Optional<ResourceLocation> icon,
             Optional<SecondRotation> secondRotation) {
         this(base, enhanced, icon, secondRotation, Optional.empty());
+    }
+
+    /** The five-argument form, for callers written before {@code vfx} existed. */
+    public UbDef(UbTier base, UbTier enhanced, Optional<ResourceLocation> icon,
+            Optional<SecondRotation> secondRotation, Optional<UbHooks> landHooks) {
+        this(base, enhanced, icon, secondRotation, landHooks, Optional.empty());
+    }
+
+    /** {@return this ultimate's configured VFX profile, or {@link UbVfxDef#DEFAULT} when omitted} */
+    public UbVfxDef vfxOrDefault() {
+        return vfx.orElse(UbVfxDef.DEFAULT);
     }
 
     /**

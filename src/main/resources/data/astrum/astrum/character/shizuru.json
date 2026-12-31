@@ -89,7 +89,12 @@
         }
       ]
     },
-    "icon": "astrum:textures/gui/skillicon/shizuru_ub.png"
+    "icon": "astrum:textures/gui/skillicon/shizuru_ub.png",
+    "vfx": {
+      "style": "magic_sigil",
+      "primaryColor": "#FFE47A",
+      "secondaryColor": "#FFFFFF"
+    }
   },
   "growth": {
     "expBase": 100,

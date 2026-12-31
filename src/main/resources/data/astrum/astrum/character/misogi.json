@@ -102,6 +102,11 @@
           }
         }
       ]
+    },
+    "vfx": {
+      "style": "bomb_burst",
+      "primaryColor": "#FF7849",
+      "secondaryColor": "#FFE45E"
     }
   },
   "growth": {

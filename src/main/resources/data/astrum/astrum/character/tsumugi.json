@@ -157,7 +157,12 @@
         }
       ]
     },
-    "icon": "astrum:textures/gui/skillicon/tsumugi_ub.png"
+    "icon": "astrum:textures/gui/skillicon/tsumugi_ub.png",
+    "vfx": {
+      "style": "thread_bind",
+      "primaryColor": "#E879F9",
+      "secondaryColor": "#FDA4AF"
+    }
   },
   "growth": {
     "expBase": 100,

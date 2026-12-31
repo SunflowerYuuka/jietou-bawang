@@ -57,7 +57,12 @@
         }
       ]
     },
-    "icon": "astrum:textures/gui/skillicon/rei_ub.png"
+    "icon": "astrum:textures/gui/skillicon/rei_ub.png",
+    "vfx": {
+      "style": "slash_arc",
+      "primaryColor": "#5CE8D8",
+      "secondaryColor": "#E6FFF9"
+    }
   },
   "growth": {
     "expBase": 100,

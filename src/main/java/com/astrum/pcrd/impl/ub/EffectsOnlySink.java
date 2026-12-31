@@ -2,10 +2,18 @@ package com.astrum.pcrd.impl.ub;
 
 import com.astrum.pcrd.Astrum;
 import com.astrum.pcrd.api.v1.CharacterDef;
+import com.astrum.pcrd.api.v1.UbEffect;
+import com.astrum.pcrd.api.v1.UbSegment;
 import com.astrum.pcrd.api.v1.UbTier;
+import com.astrum.pcrd.api.v1.UbVfxDef;
+import com.astrum.pcrd.impl.combat.AllyCandidates;
+import com.astrum.pcrd.impl.network.UbVfxPayload;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
@@ -99,24 +107,11 @@ public final class EffectsOnlySink implements ShowcaseSink {
         UbBurstVictims.Ledger landed = new UbBurstVictims.Ledger();
         settleWith(
                 UbDamageSettlement.once(level, caster, characterId, def, tier, enhanced, landed),
-                () -> emitParticles(level, caster, characterId, enhanced, def, landed));
+                () -> emitVfx(level, caster, characterId, def, tier, enhanced, landed));
     }
 
     /**
      * One cast, as the two things it is made of, in order — the seam a unit test drives.
-     *
-     * <p>Split out because the two halves have different reasons to exist and both must run in this
-     * order: the damage because a double settlement reads as extra hits, the particles because a second
-     * emission would double the burst. Neither touches an entity, which is the whole point of the swap —
-     * and {@code EffectsOnlySinkTest} holds that as a fact about the <b>class file</b>: the constant pool
-     * of {@code EffectsOnlySink} mentions no type from {@code impl.showcase}, so no future edit can
-     * quietly make this sink spawn the entity again.
-     *
-     * <p>The order is also what makes the burst land on the right bodies at all: the first half is
-     * where the victims are discovered.
-     *
-     * @param damage    this cast's once-guarded settlement, which fills the ledger
-     * @param particles this cast's particle burst, which reads it
      */
     static void settleWith(Runnable damage, Runnable particles) {
         damage.run();
@@ -124,18 +119,100 @@ public final class EffectsOnlySink implements ShowcaseSink {
     }
 
     /**
-     * Spawns the burst on the bodies the settlement hit.
-     *
-     * <p>{@link UbCastParticles#emit} already catches its own failures for the same reason this sink
-     * does: the damage has landed by the time the effect runs, so a cosmetic failure must not surface
-     * as a failed cast. This method adds the cast's identity to the DEBUG trail, not a second try/catch.
+     * Broadcasts one compact {@link UbVfxPayload} to every client tracking the caster (and the caster
+     * themselves) so nearby players render the multi-stage anime light VFX locally while only the caster
+     * displays the slim right-edge UB banner.
      */
-    private static void emitParticles(ServerLevel level, ServerPlayer caster, ResourceLocation characterId,
-            boolean enhanced, CharacterDef def, UbBurstVictims.Ledger landed) {
-        UbCastParticles.emit(level, caster, landed.landed(), enhanced);
-        Astrum.LOGGER.debug("astrum: UB particle burst for {} ({}) — {} landed hit(s) on the ledger, "
-                        + "damage already settled", displayName(def, characterId),
-                enhanced ? "enhanced" : "base", landed.landed().size());
+    private static void emitVfx(ServerLevel level, ServerPlayer caster, ResourceLocation characterId,
+            CharacterDef def, UbTier tier, boolean enhanced, UbBurstVictims.Ledger landed) {
+        if (level == null || caster == null || characterId == null) {
+            return;
+        }
+        try {
+            UbVfxDef vfx = (def != null && def.ub() != null)
+                    ? def.ub().vfxOrDefault()
+                    : UbVfxDef.DEFAULT;
+            String ubName = tier != null
+                    ? tier.nameOr(displayName(def, characterId))
+                    : displayName(def, characterId);
+            int hits = resolveHits(tier);
+            List<UbVfxPayload.Target> targets = resolveTargets(caster, vfx, tier, landed);
+
+            UbVfxPayload payload = new UbVfxPayload(
+                    caster.getUUID(),
+                    characterId,
+                    ubName,
+                    vfx.style(),
+                    vfx.primaryColor(),
+                    vfx.secondaryColor(),
+                    enhanced,
+                    hits,
+                    caster.getX(),
+                    caster.getY(),
+                    caster.getZ(),
+                    caster.getYRot(),
+                    targets);
+            PacketDistributor.sendToPlayersTrackingEntityAndSelf(caster, payload);
+            Astrum.LOGGER.debug("astrum: UB VFX cue sent for {} ({}, style={}, targets={}, enhanced={})",
+                    displayName(def, characterId), ubName, vfx.style(), targets.size(), enhanced);
+        } catch (RuntimeException e) {
+            Astrum.LOGGER.warn("astrum: could not send UB VFX payload for {} — damage is unaffected",
+                    displayName(def, characterId), e);
+        }
+    }
+
+    private static int resolveHits(UbTier tier) {
+        if (tier == null) {
+            return 1;
+        }
+        if (tier.segments().isEmpty()) {
+            return Math.max(1, tier.hits());
+        }
+        int max = 1;
+        for (UbSegment seg : tier.segments()) {
+            if (seg != null && seg.hits() > max) {
+                max = seg.hits();
+            }
+        }
+        return max;
+    }
+
+    private static List<UbVfxPayload.Target> resolveTargets(ServerPlayer caster, UbVfxDef vfx,
+            UbTier tier, UbBurstVictims.Ledger landed) {
+        List<UbBurstVictims.Victim> victims = UbBurstVictims.resolve(landed.landed(), caster.getUUID());
+        boolean support = vfx.isSupportStyle() || (victims.isEmpty() && hasAllyBuff(tier));
+        if (support) {
+            List<ServerPlayer> allies = AllyCandidates.around(caster)
+                    .allies(caster.getUUID(), AllyCandidates.configuredMode(), 8.0, true);
+            List<UbVfxPayload.Target> out = new ArrayList<>(Math.max(1, allies.size()));
+            for (ServerPlayer ally : allies) {
+                out.add(new UbVfxPayload.Target(ally.getX(), ally.getY(), ally.getZ(), ally.getBbHeight()));
+            }
+            if (out.isEmpty()) {
+                out.add(new UbVfxPayload.Target(caster.getX(), caster.getY(), caster.getZ(), caster.getBbHeight()));
+            }
+            return out;
+        }
+        List<UbVfxPayload.Target> out = new ArrayList<>(victims.size());
+        for (UbBurstVictims.Victim v : victims) {
+            out.add(new UbVfxPayload.Target(v.x(), v.y(), v.z(), (float) v.height()));
+        }
+        return out;
+    }
+
+    private static boolean hasAllyBuff(UbTier tier) {
+        if (tier == null) {
+            return false;
+        }
+        if (tier.teamChargeBonus().isPresent() && tier.teamChargeBonus().getAsDouble() > 0.0) {
+            return true;
+        }
+        for (UbEffect e : tier.effects()) {
+            if (e != null && e.scope() == UbEffect.Scope.ALLY) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** {@return the name used in log lines, falling back to the id when the pack has no definition} */

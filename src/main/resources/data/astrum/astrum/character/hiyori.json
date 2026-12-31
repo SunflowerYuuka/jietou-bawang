@@ -75,7 +75,12 @@
         }
       ]
     },
-    "icon": "astrum:textures/gui/skillicon/hiyori_ub.png"
+    "icon": "astrum:textures/gui/skillicon/hiyori_ub.png",
+    "vfx": {
+      "style": "slash_arc",
+      "primaryColor": "#FF85A2",
+      "secondaryColor": "#FFE169"
+    }
   },
   "growth": {
     "expBase": 100,

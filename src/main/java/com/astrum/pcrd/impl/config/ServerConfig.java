@@ -50,11 +50,15 @@ public final class ServerConfig {
     /** {@code [multiplayer]} — ally selection and the area-charge guards. */
     public static final MultiplayerOptions MULTIPLAYER;
 
+    /** {@code [world]} — Guildhouse islands, Clan Battle dimension, warmup, protection & sleep sync. */
+    public static final WorldOptions WORLD;
+
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         BALANCE = new BalanceOptions(builder);
         UB = new UbOptions(builder);
         MULTIPLAYER = new MultiplayerOptions(builder);
+        WORLD = new WorldOptions(builder);
         SPEC = builder.build();
     }
 
@@ -242,6 +246,43 @@ public final class ServerConfig {
             areaChargeReceiveCapPerSecond = builder
                     .comment(" 每个接收者每秒从 area_charge 获得的上限")
                     .defineInRange("areaChargeReceiveCapPerSecond", DEFAULT_RECEIVE_CAP_PER_SECOND, 0.0, 100.0);
+            builder.pop();
+        }
+    }
+
+    /**
+     * {@code [world]} section: Guildhouse per-player islands, Clan Battle battlefield, stationary
+     * teleport warmup, built-in protection, FTB Chunks auto-claim, and multiplayer sleep refresh.
+     */
+    public static final class WorldOptions {
+
+        public final ModConfigSpec.BooleanValue enableGuildhouse;
+        public final ModConfigSpec.BooleanValue enableClanBattle;
+        public final ModConfigSpec.IntValue teleportWarmupTicks;
+        public final ModConfigSpec.BooleanValue guildhouseProtection;
+        public final ModConfigSpec.BooleanValue autoClaimFtbChunks;
+        public final ModConfigSpec.BooleanValue singlePlayerSleepRefresh;
+
+        private WorldOptions(ModConfigSpec.Builder builder) {
+            builder.push("world");
+            enableGuildhouse = builder
+                    .comment(" 启用公会之家维度：新玩家出生在独立浮空岛、发放归乡石并启用传送碑")
+                    .define("enableGuildhouse", true);
+            enableClanBattle = builder
+                    .comment(" 启用独立公会战战场维度与 Boss 祭坛")
+                    .define("enableClanBattle", true);
+            teleportWarmupTicks = builder
+                    .comment(" 维度传送与归乡石的原地静止咏唱时长（tick，60 = 3 秒；0 = 立即传送）")
+                    .defineInRange("teleportWarmupTicks", 60, 0, 600);
+            guildhouseProtection = builder
+                    .comment(" 公会之家内置领地保护：防爆、防怪物破坏，且仅岛主与持同岛归乡石者可建造与开箱")
+                    .define("guildhouseProtection", true);
+            autoClaimFtbChunks = builder
+                    .comment(" 检测到服务器安装 FTB Chunks 时，自动替玩家认领公会之家岛屿区块")
+                    .define("autoClaimFtbChunks", true);
+            singlePlayerSleepRefresh = builder
+                    .comment(" 多人联机友好睡眠：默认将睡眠比例设为 1%，并在公会之家入睡时同步推进主世界天数以刷新每日好感")
+                    .define("singlePlayerSleepRefresh", true);
             builder.pop();
         }
     }

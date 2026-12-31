@@ -5,6 +5,7 @@ import com.astrum.pcrd.api.v1.AstrumApi;
 import com.astrum.pcrd.api.v1.CharacterDef;
 import com.astrum.pcrd.api.v1.CharacterProgress;
 import com.astrum.pcrd.impl.attach.Attachments;
+import com.astrum.pcrd.impl.attach.FedDishes;
 import com.astrum.pcrd.impl.attach.Party;
 import com.astrum.pcrd.impl.attach.Roster;
 import com.astrum.pcrd.impl.attach.UbCooldown;
@@ -14,6 +15,8 @@ import com.astrum.pcrd.impl.client.ClientCastFeedback;
 import com.astrum.pcrd.impl.client.ClientPartyCache;
 import com.astrum.pcrd.impl.client.ClientRosterCache;
 import com.astrum.pcrd.impl.client.ClientUbCache;
+import com.astrum.pcrd.impl.client.ClientUbVfxQueue;
+import com.astrum.pcrd.impl.growth.DishFeed;
 import com.astrum.pcrd.impl.growth.GrowthFacts;
 import com.astrum.pcrd.impl.party.PartyService;
 import com.astrum.pcrd.impl.ub.CastGate;
@@ -28,6 +31,9 @@ import java.util.UUID;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -95,7 +101,7 @@ public final class AstrumNetwork {
      * {@code PayloadRegistrar}, which is what makes the mismatch a connect-time refusal rather than a
      * misparsed packet.
      */
-    public static final String PROTOCOL_VERSION = "5";
+    public static final String PROTOCOL_VERSION = "7";
 
     /**
      * How often the party's tier-3 mask is re-resolved when the party itself has not changed.
@@ -177,10 +183,16 @@ public final class AstrumNetwork {
                 .playToServer(PartyEditPayload.TYPE, PartyEditPayload.STREAM_CODEC,
                         AstrumNetwork::handlePartyEdit)
                 .playToClient(PartyEditResultPayload.TYPE, PartyEditResultPayload.STREAM_CODEC,
-                        AstrumNetwork::handlePartyEditResult);
+                        AstrumNetwork::handlePartyEditResult)
+                .playToServer(FeedDishPayload.TYPE, FeedDishPayload.STREAM_CODEC,
+                        AstrumNetwork::handleFeedDish)
+                .playToClient(FeedDishResultPayload.TYPE, FeedDishResultPayload.STREAM_CODEC,
+                        AstrumNetwork::handleFeedDishResult)
+                .playToClient(UbVfxPayload.TYPE, UbVfxPayload.STREAM_CODEC,
+                        AstrumNetwork::handleUbVfx);
         Astrum.LOGGER.info("astrum: payloads registered (charge_sync, party_sync, ub_cast, "
-                + "ub_cast_feedback, roster_sync, party_edit, party_edit_result) — no UB effect "
-                + "payload; the burst is vanilla ServerLevel.sendParticles, protocol {}",
+                + "ub_cast_feedback, roster_sync, party_edit, party_edit_result, feed_dish, "
+                + "feed_dish_result, ub_vfx) — protocol {}",
                 PROTOCOL_VERSION);
     }
 
@@ -283,6 +295,49 @@ public final class AstrumNetwork {
     /** Receives the server's refusal for the 角色册 screen to draw. */
     private static void handlePartyEditResult(PartyEditResultPayload payload, IPayloadContext context) {
         ClientBookFeedback.accept(payload, context.player().level().getGameTime());
+    }
+
+    /** Handles an in-book dish feeding request authoritatively on the server. */
+    private static void handleFeedDish(FeedDishPayload payload, IPayloadContext context) {
+        if (!(context.player() instanceof ServerPlayer player)) {
+            Astrum.LOGGER.warn("astrum: feed_dish arrived without a ServerPlayer — dropped");
+            return;
+        }
+        int slot = payload.inventorySlot();
+        var inv = player.getInventory();
+        if (slot < 0 || slot >= inv.getContainerSize()) {
+            PacketDistributor.sendToPlayer(player, new FeedDishResultPayload(
+                    payload.characterId(), DishFeed.Outcome.NOT_A_DISH, "", 0, false));
+            return;
+        }
+        ItemStack stack = inv.getItem(slot);
+        String dishName = stack.isEmpty() ? "" : stack.getHoverName().getString();
+        long gameDay = com.astrum.pcrd.impl.growth.FeedDayClock.currentDay(player.server);
+        DishFeed.Result result = DishFeed.feedCharacter(player, payload.characterId(), stack, gameDay);
+        if (result.outcome() == DishFeed.Outcome.FED) {
+            if (!player.getAbilities().instabuild) {
+                stack.shrink(1);
+                inv.setChanged();
+                player.inventoryMenu.broadcastChanges();
+            }
+            player.level().playSound(null, player.blockPosition(),
+                    result.tierUp() ? SoundEvents.PLAYER_LEVELUP : SoundEvents.GENERIC_EAT,
+                    SoundSource.PLAYERS, 0.7F, result.tierUp() ? 1.0F : 1.15F);
+            // Force immediate roster sync so the open Character Book updates in the same tick.
+            pushRoster(player);
+        }
+        PacketDistributor.sendToPlayer(player, new FeedDishResultPayload(
+                payload.characterId(), result.outcome(), dishName, result.affectionGain(), result.tierUp()));
+    }
+
+    /** Receives the server's dish feeding outcome for inline banner display inside the Character Book. */
+    private static void handleFeedDishResult(FeedDishResultPayload payload, IPayloadContext context) {
+        ClientBookFeedback.acceptFeed(payload, context.player().level().getGameTime());
+    }
+
+    /** Queues one UB cast's multi-stage world light VFX and optional side banner on the client. */
+    private static void handleUbVfx(UbVfxPayload payload, IPayloadContext context) {
+        ClientUbVfxQueue.accept(payload);
     }
 
     /**
@@ -420,30 +475,30 @@ public final class AstrumNetwork {
      */
     private static void pushRoster(ServerPlayer player) {
         Roster roster = player.getData(Attachments.ROSTER);
+        FedDishes fed = player.getData(Attachments.FED_DISHES);
+        long gameDay = com.astrum.pcrd.impl.growth.FeedDayClock.currentDay(player.server);
+        int fedRev = fed.revision();
         boolean quarantined = roster.isQuarantined();
         Map<ResourceLocation, CharacterProgress> entries = quarantined ? null : roster.entries();
         SentRoster last = LAST_ROSTER.get(player.getUUID());
-        if (last != null && last.quarantined() == quarantined && last.entries() == entries) {
+        if (last != null
+                && last.quarantined() == quarantined
+                && last.entries() == entries
+                && last.gameDay() == gameDay
+                && last.fedRevision() == fedRev) {
             return;
         }
-        List<RosterSyncPayload> payloads = buildRosterPayloads(roster);
+        List<RosterSyncPayload> payloads = buildRosterPayloads(roster, fed, gameDay);
         for (RosterSyncPayload payload : payloads) {
             PacketDistributor.sendToPlayer(player, payload);
         }
-        LAST_ROSTER.put(player.getUUID(), new SentRoster(entries, quarantined));
+        LAST_ROSTER.put(player.getUUID(), new SentRoster(entries, quarantined, gameDay, fedRev));
         Astrum.LOGGER.debug("astrum: character book synced to {} ({} characters, {} packet(s){})",
                 player.getGameProfile().getName(), roster.isQuarantined() ? 0 : entries.size(),
                 payloads.size(), quarantined ? ", quarantined save" : "");
     }
 
-    /**
-     * Snapshot of a readable book as the screen needs it, or the quarantine marker.
-     *
-     * <p>The two numbers the client cannot compute — {@code expToNext} and {@code tier} — are resolved
-     * here through {@link GrowthFacts}, the single implementation of the curve and the tier ladder, so
-     * the client never holds a second copy of either rule.
-     */
-    private static List<RosterSyncPayload> buildRosterPayloads(Roster roster) {
+    private static List<RosterSyncPayload> buildRosterPayloads(Roster roster, FedDishes fed, long gameDay) {
         if (roster.isQuarantined()) {
             return List.of(RosterSyncPayload.QUARANTINED);
         }
@@ -452,15 +507,14 @@ public final class AstrumNetwork {
         for (Map.Entry<ResourceLocation, CharacterProgress> owned : roster.entries().entrySet()) {
             ResourceLocation id = owned.getKey();
             CharacterProgress progress = owned.getValue();
-            // A character the running pack no longer defines is still owned and still shown; it just has
-            // no curve to draw, so its bar is empty rather than invented.
             CharacterDef def = registry.map(loaded -> loaded.get(id)).orElse(null);
             int expToNext = def == null ? 0 : GrowthFacts.expToNext(progress.level(), def.growth());
             int tier = def == null
                     ? GrowthFacts.FIRST_TIER
                     : GrowthFacts.tier(progress.affection(), def.affection());
+            boolean fedToday = fed.alreadyFedCharacter(id, gameDay);
             entries.add(new RosterSyncPayload.Entry(id, progress.level(), progress.exp(), expToNext,
-                    progress.affection(), tier));
+                    progress.affection(), tier, fedToday));
         }
         return split(entries);
     }
@@ -529,7 +583,9 @@ public final class AstrumNetwork {
      * @param quarantined whether the pushed payload was the quarantine marker
      */
     private record SentRoster(@Nullable Map<ResourceLocation, CharacterProgress> entries,
-                              boolean quarantined) {
+                              boolean quarantined,
+                              long gameDay,
+                              int fedRevision) {
     }
 }
 

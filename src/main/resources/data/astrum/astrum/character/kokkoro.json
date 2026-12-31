@@ -112,7 +112,12 @@
         }
       ]
     },
-    "icon": "astrum:textures/gui/skillicon/kokkoro_ub.png"
+    "icon": "astrum:textures/gui/skillicon/kokkoro_ub.png",
+    "vfx": {
+      "style": "aurora_heal",
+      "primaryColor": "#5EEAD4",
+      "secondaryColor": "#FDE68A"
+    }
   },
   "growth": {
     "expBase": 100,

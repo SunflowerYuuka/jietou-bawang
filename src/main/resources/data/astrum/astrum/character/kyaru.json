@@ -61,7 +61,12 @@
         }
       ]
     },
-    "icon": "astrum:textures/gui/skillicon/kyaru_ub.png"
+    "icon": "astrum:textures/gui/skillicon/kyaru_ub.png",
+    "vfx": {
+      "style": "magic_sigil",
+      "primaryColor": "#B266FF",
+      "secondaryColor": "#64E6FF"
+    }
   },
   "growth": {
     "expBase": 100,

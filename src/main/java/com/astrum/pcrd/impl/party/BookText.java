@@ -418,8 +418,30 @@ public final class BookText {
     /** Growth view line: already at the last affection tier. */
     public static final String KEY_GROWTH_MAX = "astrum.book.growth.max";
 
-    /** Growth view feeding hint: hold a dish and right-click. */
+    /** Growth view feeding hint. */
     public static final String KEY_FEED_ROUTE = "astrum.book.feed.route";
+
+    // New PCR-style top bookmark tabs & in-book dish feeding labels
+    public static final String KEY_TAB_BOARD = "astrum.book.tab.board";
+    public static final String KEY_TAB_ROSTER = "astrum.book.tab.roster";
+    public static final String KEY_TAB_FEED = "astrum.book.tab.feed";
+    public static final String KEY_TAB_SKILLS = "astrum.book.tab.skills";
+    public static final String KEY_FEED_LEGEND = "astrum.book.feed.legend";
+    public static final String KEY_FEED_HINT = "astrum.book.feed.hint";
+    public static final String KEY_FEED_PICK_CHAR = "astrum.book.feed.pick_char";
+    public static final String KEY_FEED_PANTRY = "astrum.book.feed.pantry";
+    public static final String KEY_FEED_NO_DISHES = "astrum.book.feed.no_dishes";
+    public static final String KEY_FEED_STATUS_READY = "astrum.book.feed.status.ready";
+    public static final String KEY_FEED_STATUS_DONE = "astrum.book.feed.status.done";
+    public static final String KEY_FEED_STATUS_MAX = "astrum.book.feed.status.max";
+    public static final String KEY_FEED_TIP_READY = "astrum.book.feed.tip.ready";
+    public static final String KEY_FEED_TIP_DONE = "astrum.book.feed.tip.done";
+    public static final String KEY_FEED_TIP_MAX = "astrum.book.feed.tip.max";
+    public static final String KEY_FEED_OK = "astrum.book.feed.ok";
+    public static final String KEY_FEED_OK_TIERUP = "astrum.book.feed.ok_tierup";
+    public static final String KEY_FEED_ALREADY_TODAY = "astrum.book.feed.already_today";
+    public static final String KEY_FEED_ALREADY_FULL = "astrum.book.feed.already_full";
+    public static final String KEY_FEED_FAILED = "astrum.book.feed.failed";
 
     /** A grid cell whose character the loaded pack no longer defines. */
     public static final String KEY_UNKNOWN_CHARACTER = "astrum.book.unknown_character";
@@ -448,6 +470,11 @@ public final class BookText {
                 KEY_SECTION_ROSTER, KEY_SECTION_PARTY, KEY_SECTION_GROWTH, KEY_ROSTER_EMPTY, KEY_PARTY_HINT, KEY_GROWTH_NONE, KEY_GROWTH_LEVEL,
                 KEY_GROWTH_EXP, KEY_GROWTH_AFFECTION, KEY_GROWTH_NEXT, KEY_GROWTH_MAX,
                 KEY_FEED_ROUTE, KEY_UNKNOWN_CHARACTER, KEY_REFUSED,
+                KEY_TAB_BOARD, KEY_TAB_ROSTER, KEY_TAB_FEED, KEY_TAB_SKILLS,
+                KEY_FEED_LEGEND, KEY_FEED_HINT, KEY_FEED_PICK_CHAR, KEY_FEED_PANTRY, KEY_FEED_NO_DISHES,
+                KEY_FEED_STATUS_READY, KEY_FEED_STATUS_DONE, KEY_FEED_STATUS_MAX,
+                KEY_FEED_TIP_READY, KEY_FEED_TIP_DONE, KEY_FEED_TIP_MAX,
+                KEY_FEED_OK, KEY_FEED_OK_TIERUP, KEY_FEED_ALREADY_TODAY, KEY_FEED_ALREADY_FULL, KEY_FEED_FAILED,
                 KEY_SECTION_SKILLS, KEY_SKILLS_EMPTY,
                 // Task 40: the skill-detail page. The button, its heading, its footer, the two rung markers
                 // and the numbers panel's per-parameter labels.

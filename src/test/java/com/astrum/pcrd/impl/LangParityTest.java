@@ -77,6 +77,7 @@ class LangParityTest {
         // The 选择券 that used to sit between the two is gone (the human removed it: 「直接随机获取一个没有的
         // 角色」), so its six {@code astrum.voucher.*} keys left the lang files and this set together.
         keys.addAll(com.astrum.pcrd.impl.item.MemoryTokenItem.langKeys());
+        keys.addAll(com.astrum.pcrd.impl.item.HomeStoneItem.langKeys());
         // The token's own recycle hint names the card, so it belongs to the token and is listed with it.
         keys.add(com.astrum.pcrd.impl.item.MemoryTokenItem.recycleHintKey());
         // The 角色册 item and screen, including every astrum.party.reason.* key derived from the enum.

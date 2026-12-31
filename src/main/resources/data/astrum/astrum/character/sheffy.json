@@ -133,7 +133,12 @@
         }
       ]
     },
-    "icon": "astrum:textures/gui/skillicon/sheffy_ub.png"
+    "icon": "astrum:textures/gui/skillicon/sheffy_ub.png",
+    "vfx": {
+      "style": "frost_helix",
+      "primaryColor": "#6BE2FF",
+      "secondaryColor": "#EAF9FF"
+    }
   },
   "growth": {
     "expBase": 100,

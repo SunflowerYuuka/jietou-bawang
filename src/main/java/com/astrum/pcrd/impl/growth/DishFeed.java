@@ -11,7 +11,6 @@ import com.astrum.pcrd.impl.attach.Roster;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,70 +18,49 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * 送料理: one right-click with a dish raises the affection of the characters that are actually with the
- * player (spec §6.1, §6.2).
- *
- * <h2>Who is fed</h2>
- * The characters <b>in the party</b>, and only those the player owns and the running pack still
- * defines. That is the 养成 reading of §6.1 — affection is something you give the character you are
- * carrying, not a currency you spend on the whole book — and it needs no character selector, which is
- * what makes a plain right-click a complete interaction.
- *
- * <p>The player's own inventory is the only place the item can be: a slot that names someone the
- * roster does not own is skipped (the same ownership rule {@code CombatEvents} applies to hooks), a
- * character the loaded pack no longer defines is skipped, and a character already at the tier-3 cap is
- * skipped rather than being fed for nothing.
- *
- * <h2>The throttle</h2>
- * One dish per game-day per player, enforced by {@link FedDishes} on the player's own saved
- * attachment — keyed on the <b>dish</b>, not on
- * the character, which is what "每物品每天上限 1 次" says: four dishes today is four affection for the
- * whole party, not four per character.
- *
- * <p>The allowance is only spent when something would actually change. Checking the throttle first and
- * then discovering there is nobody to feed would burn the day's sugar for nothing, which a player would
- * read as a broken item.
- *
- * <h2>What this class does not do</h2>
- * No ticking, no persistence, no messages (the caller prints the {@link Outcome}) and no item
- * consumption: whether to shrink the stack is the event handler's business, because a creative-mode
- * player must not lose the item and that is a fact about the click, not about affection.
+ * 送料理: feeds a tagged dish to a chosen owned character inside the Character Book, raising only that
+ * character's affection by the dish's tier (+1 / +2 / +3) under a per-character daily shared cooldown
+ * (one dish of any kind per character per game day).
  */
 @ApiStatus.Internal
 public final class DishFeed {
 
     /** What one feeding attempt did, so the caller can speak about it and consume the item. */
     public enum Outcome {
-        /** Ate the dish: at least one character gained affection. */
+        /** Ate the dish: the target character gained affection. */
         FED,
-        /** The held stack is not a dish. */
+        /** The chosen stack is not a dish. */
         NOT_A_DISH,
-        /** This dish was already fed to this player today. */
+        /** This character was already fed today (shared cooldown across all dishes). */
         ALREADY_TODAY,
-        /** Every character in the party is already at the last tier. */
+        /** This character is already at the maximum affection tier. */
         ALREADY_FULL,
-        /** Nothing in the party: no slots filled, or none of them owned and known. */
+        /** No valid owned character was targeted. */
         NOBODY_TO_FEED,
-        /** The character book is unreadable, so affection cannot be written (spec §4.3). */
+        /** The character book is unreadable, so affection cannot be written. */
         BOOK_UNREADABLE
     }
 
     /**
-     * What one feeding attempt did: the outcome, how many characters it touched, and how many affection
-     * points each character gained.
+     * Outcome of a feeding attempt.
      *
      * @param outcome       what happened
-     * @param characters    how many characters gained affection; {@code 0} for every non-{@code FED}
-     * @param affectionGain points granted per character ({@code 1..3}); {@code 0} for non-{@code FED}
+     * @param characters    how many characters gained affection ({@code 1} for {@code FED}, {@code 0} otherwise)
+     * @param affectionGain actual affection points added ({@code 0} for non-{@code FED})
+     * @param tierUp        whether this feeding crossed into tier 2 or tier 3
      */
-    public record Result(Outcome outcome, int characters, int affectionGain) {
+    public record Result(Outcome outcome, int characters, int affectionGain, boolean tierUp) {
 
         public Result(Outcome outcome, int characters) {
-            this(outcome, characters, outcome == Outcome.FED ? Dishes.GAIN_TIER_1 : 0);
+            this(outcome, characters, outcome == Outcome.FED ? Dishes.GAIN_TIER_1 : 0, false);
+        }
+
+        public Result(Outcome outcome, int characters, int affectionGain) {
+            this(outcome, characters, affectionGain, false);
         }
 
         static Result of(Outcome outcome) {
-            return new Result(outcome, 0, 0);
+            return new Result(outcome, 0, 0, false);
         }
     }
 
@@ -90,22 +68,70 @@ public final class DishFeed {
     }
 
     /**
-     * Feeds {@code stack} to the party, if it is a dish and today's allowance for it is unspent.
+     * Feeds {@code stack} to one specific owned character (whether equipped in the party or on the bench).
      *
-     * @param player   the player who right-clicked
-     * @param stack    the held stack
-     * @param gameDay  the world's current day number
+     * <p>Enforces the per-character shared daily cooldown ({@link FedDishes#allowCharacter}): each character
+     * may receive at most one dish per game day across all dish types. Full-affection or invalid attempts
+     * never spend the daily allowance or the dish.
+     */
+    public static Result feedCharacter(
+            ServerPlayer player, ResourceLocation characterId, ItemStack stack, long gameDay) {
+        int gain = Dishes.affectionGain(stack);
+        ResourceLocation dish = Dishes.idOf(stack);
+        if (gain <= 0 || dish == null) {
+            return Result.of(Outcome.NOT_A_DISH);
+        }
+        if (characterId == null) {
+            return Result.of(Outcome.NOBODY_TO_FEED);
+        }
+        Roster roster = player.getData(Attachments.ROSTER);
+        if (roster.isQuarantined()) {
+            Astrum.LOGGER.warn("astrum: growth: {} tried to feed {} to {} with an unreadable character book",
+                    player.getGameProfile().getName(), dish, characterId);
+            return Result.of(Outcome.BOOK_UNREADABLE);
+        }
+        Optional<Registry<CharacterDef>> characters = AstrumApi.characters();
+        if (characters.isEmpty()) {
+            return Result.of(Outcome.NOBODY_TO_FEED);
+        }
+        CharacterProgress progress = roster.progressOf(characterId);
+        CharacterDef def = characters.get().get(characterId);
+        if (progress == null || def == null) {
+            return Result.of(Outcome.NOBODY_TO_FEED);
+        }
+        int cap = def.affection().tier3Threshold();
+        int updated = AffectionKernel.clampAffection(progress.affection(), gain, cap);
+        if (updated == progress.affection()) {
+            return Result.of(Outcome.ALREADY_FULL);
+        }
+        FedDishes fed = player.getData(Attachments.FED_DISHES);
+        if (!fed.allowCharacter(characterId, gameDay)) {
+            return Result.of(Outcome.ALREADY_TODAY);
+        }
+        int beforeTier = GrowthFacts.tier(progress.affection(), def.affection());
+        int afterTier = GrowthFacts.tier(updated, def.affection());
+        int actualGain = updated - progress.affection();
+        player.setData(Attachments.FED_DISHES, fed);
+        player.setData(Attachments.ROSTER, roster.withProgress(Map.of(
+                characterId, new CharacterProgress(progress.level(), progress.exp(), updated))));
+        Astrum.LOGGER.info("astrum: growth: {} fed {} (+{} -> {}) to {} on day {} (tier {} -> {})",
+                player.getGameProfile().getName(), dish, actualGain, updated, characterId, gameDay,
+                beforeTier, afterTier);
+        return new Result(Outcome.FED, 1, actualGain, afterTier > beforeTier);
+    }
+
+    /**
+     * Legacy party-wide feed helper (retained for compatibility; in-game feeding uses
+     * {@link #feedCharacter(ServerPlayer, ResourceLocation, ItemStack, long)} via the Character Book).
      */
     public static Result feed(ServerPlayer player, ItemStack stack, long gameDay) {
         int gain = Dishes.affectionGain(stack);
         ResourceLocation dish = Dishes.idOf(stack);
         if (gain <= 0 || dish == null) {
-            return Result.of(Outcome.NOT_A_DISH);   // the handler filters first; belt to its braces
+            return Result.of(Outcome.NOT_A_DISH);
         }
         Roster roster = player.getData(Attachments.ROSTER);
         if (roster.isQuarantined()) {
-            Astrum.LOGGER.warn("astrum: growth: {} tried to feed {} with an unreadable character book — "
-                    + "affection not written", player.getGameProfile().getName(), dish);
             return Result.of(Outcome.BOOK_UNREADABLE);
         }
         Optional<Registry<CharacterDef>> characters = AstrumApi.characters();
@@ -113,37 +139,24 @@ public final class DishFeed {
             return Result.of(Outcome.NOBODY_TO_FEED);
         }
         Map<ResourceLocation, CharacterProgress> raised = affectionRaised(player, roster,
-                characters.get(), dish, gain);
+                characters.get(), gain);
         if (raised == null) {
             return Result.of(Outcome.NOBODY_TO_FEED);
         }
         if (raised.isEmpty()) {
             return Result.of(Outcome.ALREADY_FULL);
         }
-        // <b>The allowance lives in the player's saved attachment, not in a session table.</b> That is the
-        // whole fix for 「同一游戏日重启服务器，会重置料理的每日额度」: the answer must survive a restart, and a
-        // table owned by the listener cannot. Read-modify-write is safe because this runs on the server thread
-        // for one player.
         FedDishes fed = player.getData(Attachments.FED_DISHES);
         if (!fed.allow(dish, gameDay)) {
             return Result.of(Outcome.ALREADY_TODAY);
         }
         player.setData(Attachments.FED_DISHES, fed);
         player.setData(Attachments.ROSTER, roster.withProgress(raised));
-        Astrum.LOGGER.info("astrum: growth: {} fed {} (+{} affection) on day {} -> affection raised {}: {}",
-                player.getGameProfile().getName(), dish, gain, gameDay, raised.size(), raised.keySet());
-        return new Result(Outcome.FED, raised.size(), gain);
+        return new Result(Outcome.FED, raised.size(), gain, false);
     }
 
-    /**
-     * {@return the new progress records a fed dish would write, an empty map when every party member is
-     * already at the cap, or {@code null} when there is no reachable character in the party}
-     *
-     * <p>Pure with respect to the roster: it reads and computes, it never writes. That is what lets the
-     * throttle be consulted only once a real change is known to exist.
-     */
     private static Map<ResourceLocation, CharacterProgress> affectionRaised(ServerPlayer player,
-            Roster roster, Registry<CharacterDef> registry, ResourceLocation dish, int gain) {
+            Roster roster, Registry<CharacterDef> registry, int gain) {
         Party party = player.getData(Attachments.PARTY);
         Map<ResourceLocation, CharacterProgress> raised = new LinkedHashMap<>();
         boolean anyKnown = false;
@@ -155,28 +168,16 @@ public final class DishFeed {
             CharacterProgress progress = roster.progressOf(characterId);
             CharacterDef def = registry.get(characterId);
             if (progress == null || def == null) {
-                continue;   // equipped but not owned, or a character the pack no longer defines
+                continue;
             }
             anyKnown = true;
             int updated = AffectionKernel.clampAffection(progress.affection(), gain,
                     def.affection().tier3Threshold());
-            // INFO, not DEBUG: the human's report was 「永远只说 1 名角色」, and that number is decided
-            // right here. One line per party member says whether she was skipped (not owned, not defined,
-            // already at the cap) or counted — which is the whole question, and DEBUG would be invisible
-            // in a normal session.
-            Astrum.LOGGER.info("astrum: growth: slot character {} affection {} -> {} (cap {}) — {}",
-                    characterId, progress.affection(), updated, def.affection().tier3Threshold(),
-                    updated != progress.affection() ? "RAISED" : "skipped, already at the cap");
             if (updated != progress.affection()) {
                 raised.put(characterId,
                         new CharacterProgress(progress.level(), progress.exp(), updated));
             }
         }
-        if (!anyKnown) {
-            Astrum.LOGGER.info("astrum: growth: no owned, known character in the party of {} to feed {}",
-                    player.getGameProfile().getName(), dish);
-            return null;
-        }
-        return raised;
+        return anyKnown ? raised : null;
     }
 }

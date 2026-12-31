@@ -92,7 +92,12 @@
         }
       ]
     },
-    "icon": "astrum:textures/gui/skillicon/saren_ub.png"
+    "icon": "astrum:textures/gui/skillicon/saren_ub.png",
+    "vfx": {
+      "style": "flame_wing",
+      "primaryColor": "#FF5E2B",
+      "secondaryColor": "#FFD15C"
+    }
   },
   "growth": {
     "expBase": 100,

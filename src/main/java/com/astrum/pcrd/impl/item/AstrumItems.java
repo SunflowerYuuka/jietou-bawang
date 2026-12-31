@@ -59,6 +59,9 @@ public final class AstrumItems {
      */
     public static final String TOKEN_PATH = "memory_token";
 
+    /** The 公会之家归乡石's mod-relative item path: {@code astrum:home_stone}. */
+    public static final String HOME_STONE_PATH = "home_stone";
+
     /**
      * The character card: right-click to enrol the character named by its {@code astrum:character_id}
      * component.
@@ -104,6 +107,14 @@ public final class AstrumItems {
             ITEMS.registerItem(TOKEN_PATH, MemoryTokenItem::new,
                     new Item.Properties()
                             .stacksTo(com.astrum.pcrd.impl.gacha.TokenExchange.TOKENS_PER_VOUCHER));
+
+    /**
+     * The 公会之家归乡石: right-click to channel back to the bound Guildhouse island; craft with an
+     * emerald to clone a key for a co-living friend without consuming the original.
+     */
+    public static final DeferredItem<HomeStoneItem> HOME_STONE =
+            ITEMS.registerItem(HOME_STONE_PATH, HomeStoneItem::new,
+                    new Item.Properties().stacksTo(1));
 
     /** Hunger points one rice bowl restores: 6, the same as a bowl of mushroom stew. */
     public static final int RICE_BOWL_NUTRITION = 6;
@@ -157,6 +168,7 @@ public final class AstrumItems {
         ids.put(InternalIds.id(CARD_PATH).toString(), CARD_PATH);
         ids.put(InternalIds.id(BOOK_PATH).toString(), BOOK_PATH);
         ids.put(InternalIds.id(TOKEN_PATH).toString(), TOKEN_PATH);
+        ids.put(InternalIds.id(HOME_STONE_PATH).toString(), HOME_STONE_PATH);
         return Map.copyOf(ids);
     }
 

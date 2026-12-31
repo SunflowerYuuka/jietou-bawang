@@ -1,6 +1,7 @@
 package com.astrum.pcrd.impl.item;
 
 import com.astrum.pcrd.Astrum;
+import com.astrum.pcrd.impl.world.HomeStoneBinding;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -64,6 +65,14 @@ public final class AstrumDataComponents {
             DATA_COMPONENTS.registerComponentType("character_id", builder -> builder
                     .persistent(ResourceLocation.CODEC)
                     .networkSynchronized(ResourceLocation.STREAM_CODEC));
+
+    /**
+     * Guildhouse island binding carried by {@code astrum:home_stone}.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<HomeStoneBinding>> HOME_BINDING =
+            DATA_COMPONENTS.registerComponentType("home_binding", builder -> builder
+                    .persistent(HomeStoneBinding.CODEC)
+                    .networkSynchronized(HomeStoneBinding.STREAM_CODEC));
 
     private AstrumDataComponents() {
     }

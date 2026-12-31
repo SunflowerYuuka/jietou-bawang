@@ -51,7 +51,12 @@
       "damageType": "astrum:magic",
       "critMultiplier": 4.0
     },
-    "icon": "astrum:textures/gui/skillicon/kyoka_ub.png"
+    "icon": "astrum:textures/gui/skillicon/kyoka_ub.png",
+    "vfx": {
+      "style": "star_beam",
+      "primaryColor": "#4DA6FF",
+      "secondaryColor": "#E8F7FF"
+    }
   },
   "growth": {
     "expBase": 100,

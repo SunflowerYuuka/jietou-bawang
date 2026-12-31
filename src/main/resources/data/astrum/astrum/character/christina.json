@@ -103,7 +103,12 @@
         }
       ]
     },
-    "icon": "astrum:textures/gui/skillicon/christina_ub.png"
+    "icon": "astrum:textures/gui/skillicon/christina_ub.png",
+    "vfx": {
+      "style": "slash_arc",
+      "primaryColor": "#FF5C77",
+      "secondaryColor": "#FFE382"
+    }
   },
   "growth": {
     "expBase": 100,

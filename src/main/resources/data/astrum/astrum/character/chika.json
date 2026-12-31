@@ -101,7 +101,12 @@
         }
       ]
     },
-    "icon": "astrum:textures/gui/skillicon/chika_ub.png"
+    "icon": "astrum:textures/gui/skillicon/chika_ub.png",
+    "vfx": {
+      "style": "aurora_heal",
+      "primaryColor": "#7DD3FC",
+      "secondaryColor": "#A7F3D0"
+    }
   },
   "growth": {
     "expBase": 100,

@@ -82,7 +82,7 @@ class ConfigDefaultsTest {
     @Test
     void serverTomlHasEverySpecSection() {
         String text = toToml(writtenDefaults(ServerConfig.SPEC));
-        for (String section : new String[] { "[balance]", "[ub]", "[multiplayer]" }) {
+        for (String section : new String[] { "[balance]", "[ub]", "[multiplayer]", "[world]" }) {
             assertTrue(text.contains(section), "生成的 toml 缺少小节 " + section + "\n" + text);
         }
     }
@@ -114,6 +114,13 @@ class ConfigDefaultsTest {
 
         assertEquals(100, toml.<Number>get("balance.stackTtlTicks").intValue());
         assertEquals(40, toml.<Number>get("balance.comboWindowTicks").intValue());
+
+        assertEquals(true, toml.get("world.enableGuildhouse"));
+        assertEquals(true, toml.get("world.enableClanBattle"));
+        assertEquals(60, toml.<Number>get("world.teleportWarmupTicks").intValue());
+        assertEquals(true, toml.get("world.guildhouseProtection"));
+        assertEquals(true, toml.get("world.autoClaimFtbChunks"));
+        assertEquals(true, toml.get("world.singlePlayerSleepRefresh"));
     }
 
     @Test
@@ -137,6 +144,7 @@ class ConfigDefaultsTest {
         // [effect] is the 2026-11-13 addition: 使用UB仅展示特效. On by default, because the effect *is*
         // the ultimate's visible half now that no entity is drawn.
         assertEquals(true, toml.get("effect.enableUbCastEffect"));
+        assertEquals(true, toml.get("effect.enableUbBanner"));
     }
 
     /**
@@ -200,7 +208,13 @@ class ConfigDefaultsTest {
                 "ub.ubChargePerSecond",
                 "multiplayer.allyMode",
                 "multiplayer.areaChargePairCooldownTicks",
-                "multiplayer.areaChargeReceiveCapPerSecond"),
+                "multiplayer.areaChargeReceiveCapPerSecond",
+                "world.enableGuildhouse",
+                "world.enableClanBattle",
+                "world.teleportWarmupTicks",
+                "world.guildhouseProtection",
+                "world.autoClaimFtbChunks",
+                "world.singlePlayerSleepRefresh"),
                 leafKeys(writtenDefaults(ServerConfig.SPEC)));
     }
 
@@ -222,13 +236,14 @@ class ConfigDefaultsTest {
                 "hud.hudAnchor",
                 "hud.hudOffsetX",
                 "hud.hudOffsetY",
-                "effect.enableUbCastEffect"),
+                "effect.enableUbCastEffect",
+                "effect.enableUbBanner"),
                 leafKeys(writtenDefaults(ClientConfig.SPEC)));
     }
 
     @Test
     void noKeysBeyondSpec() {
-        assertEquals(Set.of("balance", "ub", "multiplayer"),
+        assertEquals(Set.of("balance", "ub", "multiplayer", "world"),
                 topLevelKeys(writtenDefaults(ServerConfig.SPEC)));
         assertEquals(Set.of("wheel", "hud", "effect"),
                 topLevelKeys(writtenDefaults(ClientConfig.SPEC)));

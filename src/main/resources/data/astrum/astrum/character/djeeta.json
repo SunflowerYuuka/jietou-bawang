@@ -55,7 +55,12 @@
         }
       ]
     },
-    "icon": "astrum:textures/gui/skillicon/djeeta_ub.png"
+    "icon": "astrum:textures/gui/skillicon/djeeta_ub.png",
+    "vfx": {
+      "style": "slash_arc",
+      "primaryColor": "#48D1FF",
+      "secondaryColor": "#FFE678"
+    }
   },
   "growth": {
     "expBase": 100,

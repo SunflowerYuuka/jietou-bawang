@@ -125,7 +125,12 @@
         }
       ]
     },
-    "icon": "astrum:textures/gui/skillicon/ayane_ub.png"
+    "icon": "astrum:textures/gui/skillicon/ayane_ub.png",
+    "vfx": {
+      "style": "shockwave",
+      "primaryColor": "#FFB347",
+      "secondaryColor": "#FFF3D1"
+    }
   },
   "growth": {
     "expBase": 100,

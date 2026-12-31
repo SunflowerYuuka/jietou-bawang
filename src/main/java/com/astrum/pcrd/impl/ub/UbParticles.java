@@ -43,6 +43,9 @@ public final class UbParticles {
     /** The slow rising ember. */
     public static final ResourceLocation MOTE_ID = InternalIds.id("ub_mote");
 
+    /** Pure-white luminous anime light sprite strip, tinted per character theme on the client. */
+    public static final ResourceLocation LIGHT_ID = InternalIds.id("ub_light");
+
     /** Particle-type registrations, on the mod bus. */
     private static final DeferredRegister<ParticleType<?>> TYPES =
             DeferredRegister.create(Registries.PARTICLE_TYPE, Astrum.MOD_ID);
@@ -61,17 +64,20 @@ public final class UbParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> MOTE =
             TYPES.register(MOTE_ID.getPath(), () -> new SimpleParticleType(false));
 
+    /** The luminous anime light strip type used by the multi-stage client UB VFX engine. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LIGHT =
+            TYPES.register(LIGHT_ID.getPath(), () -> new SimpleParticleType(false));
+
     private UbParticles() {
     }
 
     /**
-     * Subscribes both particle types to the mod bus.
+     * Subscribes all UB particle types to the mod bus.
      *
      * @param modBus the mod-specific event bus
      */
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);
-        Astrum.LOGGER.info("astrum: particle types registered ({} -> particle/ub_spark, "
-                + "{} -> particle/ub_mote)", SPARK_ID, MOTE_ID);
+        Astrum.LOGGER.info("astrum: particle types registered ({}, {}, {})", SPARK_ID, MOTE_ID, LIGHT_ID);
     }
 }

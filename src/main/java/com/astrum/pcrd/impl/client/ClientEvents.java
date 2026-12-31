@@ -137,6 +137,9 @@ public final class ClientEvents {
     /** The cast pad's id: above the wheel layer, as the pad is the smaller, closer-to-the-action hint. */
     private static final ResourceLocation CAST_PAD_LAYER = CastPadOverlay.LAYER_ID;
 
+    /** The slim right-edge UB skill banner (Module D2): topmost, non-blocking edge ribbon. */
+    private static final ResourceLocation UB_BANNER_LAYER = UbBannerOverlay.LAYER_ID;
+
     /** The machine behind the cast key: tap casts, hold raises the pad, a digit casts that slot. */
     private static final WheelInputMachine CAST_MACHINE = new WheelInputMachine(Purpose.CAST);
 
@@ -247,9 +250,9 @@ public final class ClientEvents {
         event.registerAbove(HUD_LAYER, PARTY_ROW_LAYER, ClientEvents::renderPartyRow);
         event.registerAbove(PARTY_ROW_LAYER, WHEEL_LAYER, WheelOverlay::render);
         event.registerAbove(WHEEL_LAYER, CAST_PAD_LAYER, CastPadOverlay::render);
-        Astrum.LOGGER.info("astrum: UB layers registered above the hotbar ({}, {}, {}, {}) — no UB visual "
-                + "layer: the cast effect is real world particles, not a GUI blit",
-                HUD_LAYER, PARTY_ROW_LAYER, WHEEL_LAYER, CAST_PAD_LAYER);
+        event.registerAbove(CAST_PAD_LAYER, UB_BANNER_LAYER, UbBannerOverlay::render);
+        Astrum.LOGGER.info("astrum: UB layers registered above the hotbar ({}, {}, {}, {}, {})",
+                HUD_LAYER, PARTY_ROW_LAYER, WHEEL_LAYER, CAST_PAD_LAYER, UB_BANNER_LAYER);
     }
 
     /** {@return the layer id of the party status row, for the registration test} */
@@ -339,39 +342,31 @@ public final class ClientEvents {
     }
 
     /**
-     * The same two gestures, for a key that is a <b>mouse button</b>.
+     * The same gestures, for a key that is a <b>mouse button</b>.
      *
-     * <h2>Why a second listener rather than a wider keyboard one</h2>
-     * The human asked 「鼠标侧键不能绑定吗？我试了一下鼠标侧键不能释放UB。」 — and he was right, for a mechanical
-     * reason rather than a rule: vanilla's key-binding screen happily accepts {@code GLFW_MOUSE_BUTTON_4} and
-     * {@code -5} (the side buttons), but {@code InputEvent.Key} is only ever fired for <b>keyboard</b> keys, so
-     * a binding set to a mouse button produced no event at all and the wheel never opened.
-     *
-     * <p>{@link KeyMapping#matches(int, int)} takes the same {@code GLFW} button code, so the two existing
-     * predicates ({@code matchesCast} / {@code matchesPreset}) work unchanged — this listener only supplies the
-     * events they were missing. Nothing about the machines, the digits or the overlays differs, which is why
-     * this method is a near-copy of the keyboard one rather than a second gesture implementation.
+     * <h2>Why a second listener and why {@code matchesMouse}</h2>
+     * Vanilla's key-binding screen accepts {@code GLFW_MOUSE_BUTTON_4} and {@code -5} (the mouse side
+     * buttons), but {@code InputEvent.Key} is only fired for keyboard keys and
+     * {@link KeyMapping#matches(int, int)} only matches {@code KEYSYM}/{@code SCANCODE} bindings —
+     * returning {@code false} for every {@code InputConstants.Type.MOUSE} binding. Mouse-button events
+     * therefore arrive here and are matched through {@link ClientKeyBindings#matchesCastMouse},
+     * {@link ClientKeyBindings#matchesPresetMouse} and {@link ClientKeyBindings#matchesConfigMouse},
+     * which delegate to {@link KeyMapping#matchesMouse(int)}.
      *
      * @param event the raw mouse-button event
      */
     static void onMouseButton(InputEvent.MouseButton.Pre event) {
         int button = event.getButton();
         int action = event.getAction();
-        boolean down = action != InputConstants.RELEASE;
 
-        WheelInputMachine active = activeMachine();
-        if (down && active != null) {
-            if (ClientKeyBindings.matchesCast(button, 0)) {
-                onPress(CAST_MACHINE);
-                return;
+        if (ClientKeyBindings.matchesConfigMouse(button)) {
+            if (action == InputConstants.PRESS) {
+                ClientConfigScreen.open(Minecraft.getInstance());
             }
-            if (ClientKeyBindings.matchesPreset(button, 0)) {
-                onPress(PRESET_MACHINE);
-                return;
-            }
+            return;
         }
 
-        if (ClientKeyBindings.matchesCast(button, 0)) {
+        if (ClientKeyBindings.matchesCastMouse(button)) {
             if (action == InputConstants.PRESS) {
                 onPress(CAST_MACHINE);
             } else if (action == InputConstants.RELEASE) {
@@ -379,7 +374,7 @@ public final class ClientEvents {
             }
             return;
         }
-        if (ClientKeyBindings.matchesPreset(button, 0)) {
+        if (ClientKeyBindings.matchesPresetMouse(button)) {
             if (action == InputConstants.PRESS) {
                 onPress(PRESET_MACHINE);
             } else if (action == InputConstants.RELEASE) {
@@ -461,6 +456,7 @@ public final class ClientEvents {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player != null && minecraft.level != null) {
             RefusalSound.tick(minecraft.level.getGameTime());
+            UbVfxEngine.tick(minecraft);
         }
         for (WheelInputMachine machine : new WheelInputMachine[] {CAST_MACHINE, PRESET_MACHINE}) {
             if (machine.state() != State.PENDING) {
@@ -758,6 +754,9 @@ public final class ClientEvents {
         ClientRosterCache.clear();
         ClientCastFeedback.clear();
         ClientBookFeedback.clear();
+        ClientUbVfxQueue.clear();
+        UbVfxEngine.clear();
+        UbBannerState.clear();
         WheelPreset.reset();
         if (unbindRegistry) {
             AstrumApi.unbind();

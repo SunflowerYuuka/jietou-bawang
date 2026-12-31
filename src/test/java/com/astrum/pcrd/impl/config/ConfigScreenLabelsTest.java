@@ -99,6 +99,7 @@ class ConfigScreenLabelsTest {
         // Added 2026-11-13 with the key itself: the screen is generated from the spec, so this row is
         // the proof that the [effect] switch reaches the player as a button and not as a text field.
         assertEquals(ModConfigSpec.BooleanValue.class, ClientConfig.EFFECT.enableUbCastEffect.getClass());
+        assertEquals(ModConfigSpec.BooleanValue.class, ClientConfig.EFFECT.enableUbBanner.getClass());
     }
 
     /**

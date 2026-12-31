@@ -106,7 +106,12 @@
         }
       ]
     },
-    "icon": "astrum:textures/gui/skillicon/pecorine_ub.png"
+    "icon": "astrum:textures/gui/skillicon/pecorine_ub.png",
+    "vfx": {
+      "style": "slash_arc",
+      "primaryColor": "#FFD452",
+      "secondaryColor": "#FFF6D6"
+    }
   },
   "growth": {
     "expBase": 100,

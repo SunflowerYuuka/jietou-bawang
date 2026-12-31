@@ -65,7 +65,12 @@
         }
       ]
     },
-    "icon": "astrum:textures/gui/skillicon/mimi_ub.png"
+    "icon": "astrum:textures/gui/skillicon/mimi_ub.png",
+    "vfx": {
+      "style": "slash_arc",
+      "primaryColor": "#FF9EB5",
+      "secondaryColor": "#FFF4B8"
+    }
   },
   "growth": {
     "expBase": 100,

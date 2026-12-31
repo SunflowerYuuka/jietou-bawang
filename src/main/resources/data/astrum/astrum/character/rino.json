@@ -50,7 +50,12 @@
       "radius": 6.0,
       "critMultiplier": 3.5
     },
-    "icon": "astrum:textures/gui/skillicon/rino_ub.png"
+    "icon": "astrum:textures/gui/skillicon/rino_ub.png",
+    "vfx": {
+      "style": "sky_barrage",
+      "primaryColor": "#FFD866",
+      "secondaryColor": "#FFF8E0"
+    }
   },
   "growth": {
     "expBase": 100,

@@ -186,6 +186,11 @@
           }
         }
       ]
+    },
+    "vfx": {
+      "style": "slash_arc",
+      "primaryColor": "#FF4757",
+      "secondaryColor": "#FFD166"
     }
   },
   "growth": {

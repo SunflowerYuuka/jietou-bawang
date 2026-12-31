@@ -87,7 +87,11 @@ public record RosterSyncPayload(List<Entry> entries, boolean quarantined, int pa
      * @param affection the character's affection
      * @param tier      the affection tier that affection is in: 1, 2 or 3
      */
-    public record Entry(ResourceLocation id, int level, int exp, int expToNext, int affection, int tier) {
+    public record Entry(ResourceLocation id, int level, int exp, int expToNext, int affection, int tier,
+                        boolean fedToday) {
+        public Entry(ResourceLocation id, int level, int exp, int expToNext, int affection, int tier) {
+            this(id, level, exp, expToNext, affection, tier, false);
+        }
     }
 
     /**
@@ -157,13 +161,14 @@ public record RosterSyncPayload(List<Entry> entries, boolean quarantined, int pa
         buf.writeVarInt(entry.expToNext());
         buf.writeVarInt(entry.affection());
         buf.writeVarInt(entry.tier());
+        buf.writeBoolean(entry.fedToday());
     }
 
     /** Reads one entry, mirroring {@link #writeEntry}. */
     static Entry readEntry(FriendlyByteBuf buf) {
         ResourceLocation id = ResourceLocation.STREAM_CODEC.decode(buf);
         return new Entry(id, buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
-                buf.readVarInt());
+                buf.readVarInt(), buf.readBoolean());
     }
 
     /** {@return the entry for {@code id}, empty when this player does not own it} */

@@ -13,6 +13,7 @@ import com.astrum.pcrd.impl.network.AstrumNetwork;
 import com.astrum.pcrd.impl.registry.CharacterRegistry;
 import com.astrum.pcrd.impl.ub.EffectsOnlySink;
 import com.astrum.pcrd.impl.ub.UbParticles;
+import com.astrum.pcrd.impl.world.AstrumWorld;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -38,6 +39,7 @@ public final class Astrum {
         CombatEvents.register();
         GrowthEvents.register();
         AstrumCommand.register();
+        AstrumWorld.register(modBus);
         if (FMLEnvironment.dist == Dist.CLIENT) {   // client classes stay off a dedicated server (§7)
             ClientEvents.register(modBus);
             ClientConfigScreen.register(container);
