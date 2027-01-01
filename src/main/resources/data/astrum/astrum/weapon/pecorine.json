@@ -5,7 +5,7 @@
   "lore": "佩可莉姆所使用的『皇家装备』的真正形态，解放沉睡之力后的王家圣剑。",
   "style": "melee",
   "stats": {
-    "attackDamage": 9.0,
+    "attackDamage": 90.0,
     "attackSpeed": -2.4,
     "magicAttack": 0.0,
     "critChance": 0.06,

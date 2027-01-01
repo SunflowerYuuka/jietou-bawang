@@ -359,6 +359,24 @@ public final class CritChances {
      * @param roster   the roster, used only to enumerate the characters whose grant must be revoked
      * @param party    the party
      */
+    /**
+     * {@return the single highest-crit party member among {@code wanted}, enforcing the 「取最高」
+     * rule on {@code astrum:crit_chance} so multi-character parties never sum base crit past 100%}
+     */
+    static java.util.Optional<Wanted> bestWanted(@Nullable List<Wanted> wanted) {
+        if (wanted == null || wanted.isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        Wanted best = null;
+        for (Wanted one : wanted) {
+            if (one != null && one.chance() > 0.0
+                    && (best == null || one.chance() > best.chance())) {
+                best = one;
+            }
+        }
+        return java.util.Optional.ofNullable(best);
+    }
+
     static int reconcile(ServerPlayer player, @Nullable Registry<CharacterDef> registry, @Nullable Roster roster,
             @Nullable Party party) {
         java.util.Optional<AttributeInstance> instance = instanceOf(player);
@@ -366,14 +384,16 @@ public final class CritChances {
             return 0;   // no crit attribute on this body: nothing can be granted and nothing can be stale
         }
         List<Wanted> wanted = wantedFor(registry, party);
+        java.util.Optional<Wanted> best = bestWanted(wanted);
         int changes = 0;
         Set<ResourceLocation> keep = new LinkedHashSet<>();
-        for (Wanted one : wanted) {
-            keep.add(one.characterId());
-            if (grantOn(instance.get(), one.characterId(), one.chance())) {
+        if (best.isPresent()) {
+            Wanted winner = best.get();
+            keep.add(winner.characterId());
+            if (grantOn(instance.get(), winner.characterId(), winner.chance())) {
                 changes++;
-                Astrum.LOGGER.info("astrum: crit_chance of {} -> {} granted on {} — she holds a party slot",
-                        one.characterId(), one.chance(), player.getGameProfile().getName());
+                Astrum.LOGGER.info("astrum: crit_chance of {} -> {} granted on {} (party highest)",
+                        winner.characterId(), winner.chance(), player.getGameProfile().getName());
             }
         }
         changes += revokeNotWanted(instance.get(), roster, keep, player);

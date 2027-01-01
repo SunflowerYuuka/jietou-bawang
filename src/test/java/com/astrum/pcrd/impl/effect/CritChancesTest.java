@@ -283,4 +283,18 @@ class CritChancesTest {
         assertEquals(List.of(), CritChances.wantedFor(null, null));
         assertEquals(0.0, CritChances.reconcile(null));
     }
+
+    @Test
+    void bestWantedPicksSingleHighestPartyMemberSoMultiMemberPartiesDoNotStackPastOneHundredPercent() {
+        ResourceLocation peco = ResourceLocation.parse("astrum:pecorine");
+        ResourceLocation sheffy = ResourceLocation.parse("astrum:sheffy");
+        ResourceLocation suzume = ResourceLocation.parse("astrum:suzume");
+        var best = CritChances.bestWanted(List.of(
+                new CritChances.Wanted(peco, 0.22),
+                new CritChances.Wanted(suzume, 0.30),
+                new CritChances.Wanted(sheffy, 0.22)));
+        assertTrue(best.isPresent());
+        assertEquals(suzume, best.get().characterId());
+        assertEquals(0.30, best.get().chance(), 1e-12);
+    }
 }

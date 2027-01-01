@@ -71,7 +71,32 @@ public final class FlatAttack {
     /** The same for the magic stat. */
     public static final String MAGIC_PREFIX = "flat_magic_attack/";
 
+    /**
+     * Minecraft attribute conversion for PCR physical EX formulas ({@code 240 + 15×L}): divides by 10
+     * so Lv.2 EX+ grants {@code +27.0} ATK and Lv.100 grants {@code +174.0} ATK.
+     */
+    public static final double PHYSICAL_SCALE = 0.1;
+
+    /**
+     * Minecraft attribute conversion for PCR magic EX formulas ({@code 240 + 15×L}): divides by 2
+     * (10x proportional to physical) so Lv.2 EX+ grants {@code +135.0} MAG and Lv.100 grants
+     * {@code +870.0} MAG on the {@code 1 + magic / 2000} scale.
+     */
+    public static final double MAGIC_SCALE = 0.5;
+
     private FlatAttack() {
+    }
+
+    /**
+     * {@return the MC-scaled attribute bonus corresponding to raw PCR formula {@code rawPoints},
+     * rounded to one decimal place}
+     */
+    public static double scaledAttributePoints(EffectType type, double rawPoints) {
+        if (!Double.isFinite(rawPoints) || !(rawPoints > 0.0)) {
+            return 0.0;
+        }
+        double scale = isMagic(type) ? MAGIC_SCALE : PHYSICAL_SCALE;
+        return Math.round(rawPoints * scale * 10.0) / 10.0;
     }
 
     /**
@@ -99,20 +124,21 @@ public final class FlatAttack {
     public static boolean grant(@Nullable LivingEntity entity, ResourceLocation characterId,
             EffectType type, double points) {
         AttributeInstance instance = instanceOf(entity, type);
-        if (instance == null || !Double.isFinite(points) || !(points > 0.0)) {
+        double scaled = scaledAttributePoints(type, points);
+        if (instance == null || !(scaled > 0.0)) {
             return false;
         }
         ResourceLocation id = modifierId(characterId, isMagic(type));
         AttributeModifier existing = instance.getModifier(id);
-        if (existing != null && existing.amount() == points
+        if (existing != null && Math.abs(existing.amount() - scaled) < 1e-9
                 && existing.operation() == AttributeModifier.Operation.ADD_VALUE) {
             return false;   // already exactly right: no write, so nothing on the client re-syncs
         }
         instance.removeModifier(id);
-        instance.addTransientModifier(new AttributeModifier(id, points,
+        instance.addTransientModifier(new AttributeModifier(id, scaled,
                 AttributeModifier.Operation.ADD_VALUE));
-        Astrum.LOGGER.debug("astrum: {} of {} -> +{} points under {} (now {})", type, characterId, points,
-                id, instance.getValue());
+        Astrum.LOGGER.debug("astrum: {} of {} -> +{} (raw {}) under {} (now {})", type, characterId,
+                scaled, points, id, instance.getValue());
         return true;
     }
 

@@ -5,12 +5,12 @@
   "lore": "凯露随身携带的魔法书，驾驭喷涌而出的魔力释放暗黑魔法。",
   "style": "magic",
   "stats": {
-    "attackDamage": 4.5,
+    "attackDamage": 45.0,
     "attackSpeed": -2.2,
-    "magicAttack": 8.0,
+    "magicAttack": 80.0,
     "critChance": 0.08,
     "reach": 0.0,
-    "magicCastDamage": 8.5,
+    "magicCastDamage": 85.0,
     "castCooldownTicks": 12,
     "vfxColor": "#A56BFF"
   },

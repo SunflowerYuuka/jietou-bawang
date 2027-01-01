@@ -5,7 +5,7 @@
   "lore": "胡桃视作护身符的庄严手铃，清脆铃声能驱散怯懦并庇护全队。",
   "style": "melee",
   "stats": {
-    "attackDamage": 7.0,
+    "attackDamage": 70.0,
     "attackSpeed": -2.3,
     "magicAttack": 0.0,
     "critChance": 0.04,

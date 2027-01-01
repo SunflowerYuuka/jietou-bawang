@@ -5,7 +5,7 @@
   "lore": "璃乃专用的炽烈火焰魔法箭矢，每一击都饱含一招制胜的炽热斗志。",
   "style": "bow",
   "stats": {
-    "attackDamage": 9.0,
+    "attackDamage": 90.0,
     "attackSpeed": -2.2,
     "magicAttack": 0.0,
     "critChance": 0.1,

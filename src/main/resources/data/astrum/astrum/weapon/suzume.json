@@ -5,12 +5,12 @@
   "lore": "满溢忠诚之心的连衣围裙，能提升魔力并削弱敌人的物理防御。",
   "style": "magic",
   "stats": {
-    "attackDamage": 4.0,
+    "attackDamage": 40.0,
     "attackSpeed": -2.2,
-    "magicAttack": 7.5,
+    "magicAttack": 75.0,
     "critChance": 0.05,
     "reach": 0.0,
-    "magicCastDamage": 7.5,
+    "magicCastDamage": 75.0,
     "castCooldownTicks": 13,
     "vfxColor": "#75B6FF"
   },

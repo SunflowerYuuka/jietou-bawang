@@ -56,5 +56,9 @@ class AstrumCombatApiTest {
 
         assertTrue(AstrumCombatApi.isWeaponAntiStripEnabled());
         assertTrue(AstrumCombatApi.isWeaponAntiSilenceEnabled());
+        assertEquals(0, AstrumCombatApi.maxAffectionPartyCount(null));
+        assertTrue(AstrumCombatApi.equippedWeaponStats(null).isEmpty());
+        assertEquals(0, AstrumCombatApi.grantPartyExperience(null, 50));
+        assertFalse(AstrumCombatApi.reduceWeaponActiveCooldown(null, 0.25));
     }
 }

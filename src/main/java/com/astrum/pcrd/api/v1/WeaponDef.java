@@ -93,12 +93,12 @@ public record WeaponDef(
         ).apply(instance, Stats::new));
 
         public Stats {
-            attackDamage = sanitize(attackDamage, 0.0, 100.0);
+            attackDamage = sanitize(attackDamage, 0.0, 1000.0);
             attackSpeed = sanitize(attackSpeed, -3.6, 2.0);
-            magicAttack = sanitize(magicAttack, 0.0, 100.0);
+            magicAttack = sanitize(magicAttack, 0.0, 1000.0);
             critChance = sanitize(critChance, 0.0, 1.0);
             reach = sanitize(reach, 0.0, 4.0);
-            magicCastDamage = sanitize(magicCastDamage, 0.0, 100.0);
+            magicCastDamage = sanitize(magicCastDamage, 0.0, 1000.0);
             castCooldownTicks = Math.max(4, Math.min(200, castCooldownTicks));
             vfxColor = vfxColor == null || vfxColor.isBlank() ? "#FFD452" : vfxColor;
         }

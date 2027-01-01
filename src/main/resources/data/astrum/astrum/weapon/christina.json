@@ -5,7 +5,7 @@
   "lore": "克莉丝提娜挥舞的誓约大剑，剑尖所指之处皆誓约绝对胜利。",
   "style": "melee",
   "stats": {
-    "attackDamage": 10.0,
+    "attackDamage": 100.0,
     "attackSpeed": -2.6,
     "magicAttack": 0.0,
     "critChance": 0.12,

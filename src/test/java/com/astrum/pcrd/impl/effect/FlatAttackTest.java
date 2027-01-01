@@ -524,4 +524,15 @@ class FlatAttackTest {
         assertEquals(0.0, ExPassive.Clause.of(EffectType.BUFF_ATTACK_AREA,
                 TieredParams.ofTier(5)).pointsAt(208), 0.0);
     }
+
+    @Test
+    void flatExAttributeScalingConvertsPcrPointsToMinecraftCombatScale() {
+        // Sheffy / Djeeta EX+ at Lv.2: 240 + 15*2 = 270 -> +27.0 MC ATK
+        assertEquals(27.0, FlatAttack.scaledAttributePoints(EffectType.FLAT_ATTACK_UP, 270.0), 1e-9);
+        // At Lv.100: 240 + 15*100 = 1740 -> +174.0 MC ATK
+        assertEquals(174.0, FlatAttack.scaledAttributePoints(EffectType.FLAT_ATTACK_UP, 1_740.0), 1e-9);
+        // Magic EX+ at Lv.2: 270 -> +135.0 MAG; Lv.100: 1740 -> +870.0 MAG
+        assertEquals(135.0, FlatAttack.scaledAttributePoints(EffectType.FLAT_MAGIC_ATTACK_UP, 270.0), 1e-9);
+        assertEquals(870.0, FlatAttack.scaledAttributePoints(EffectType.FLAT_MAGIC_ATTACK_UP, 1_740.0), 1e-9);
+    }
 }

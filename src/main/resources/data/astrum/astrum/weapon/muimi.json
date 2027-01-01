@@ -5,7 +5,7 @@
   "lore": "矛依未贴身佩戴的胸针，伙伴的情谊带给她挥动天楼霸断剑的力量。",
   "style": "melee",
   "stats": {
-    "attackDamage": 9.5,
+    "attackDamage": 95.0,
     "attackSpeed": -2.5,
     "magicAttack": 0.0,
     "critChance": 0.1,

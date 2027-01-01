@@ -5,7 +5,7 @@
   "lore": "获得强大力量后的噗吉，奋力一挥便能将强敌震飞并破除护甲。",
   "style": "melee",
   "stats": {
-    "attackDamage": 9.5,
+    "attackDamage": 95.0,
     "attackSpeed": -2.8,
     "magicAttack": 0.0,
     "critChance": 0.06,

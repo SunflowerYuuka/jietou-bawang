@@ -337,7 +337,7 @@ public final class UbDamageSettlement {
                     critFactor = Crit.forcedFactorFor(caster, critOf(strike, tier));
                 }
             }
-            float amount = (hit.amount() + scaling)
+            float amount = com.astrum.pcrd.impl.combat.CombatScale.scaleDamage(hit.amount() + scaling)
                     * (float) ubDamageScale
                     * (float) MagicAttack.scaleFor(caster, source)
                     * (float) critFactor;

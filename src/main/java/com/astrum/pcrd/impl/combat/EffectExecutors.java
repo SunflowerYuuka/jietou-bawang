@@ -324,7 +324,7 @@ public final class EffectExecutors {
         // before the multiplier, so it scales like the damage it is part of rather than escaping the chain.
         float scaling = hook.lostHealthBonus().isEmpty() ? 0.0F
                 : LostHealth.bonusUnits(hook.lostHealthBonus().getAsDouble(), ctx.attacker());
-        float amount = EffectQuantities.scaled(hook.amount() + scaling, ctx.multiplier());
+        float amount = CombatScale.scaleDamage(EffectQuantities.scaled(hook.amount() + scaling, ctx.multiplier()));
         if (amount <= 0.0F) {
             Astrum.LOGGER.debug("astrum: extra_damage of {} scaled to nothing on {}",
                     hook.amount(), name(ctx.target()));
@@ -344,7 +344,7 @@ public final class EffectExecutors {
      * sphere is enforced with a squared-distance test rather than by the box.
      */
     private static void splash(EffectHook.Splash hook, HookContext ctx) {
-        float damage = EffectQuantities.scaled(hook.damage(), ctx.multiplier());
+        float damage = CombatScale.scaleDamage(EffectQuantities.scaled(hook.damage(), ctx.multiplier()));
         // 「以自身为中心」 vs the default: the body that was struck. 矛依未's SP2 asks for the caster as the
         // centre, and `around` used to hard-code the target, so the two shapes were not expressible.
         LivingEntity centre = hook.casterCentred() ? ctx.attacker() : ctx.target();
@@ -377,7 +377,7 @@ public final class EffectExecutors {
         // Consumed before the damage is computed, and consumed whatever the damage turns out to be:
         // "a detonation happened" is the mechanism, and §5.2 puts it beyond the multiplier's reach.
         int stacks = StackRuntime.consume(ctx.target(), ctx.attacker(), stackId.get());
-        float damage = StackKernel.detonateDamage(stacks, hook.damagePerStack(), ctx.multiplier());
+        float damage = CombatScale.scaleDamage(StackKernel.detonateDamage(stacks, hook.damagePerStack(), ctx.multiplier()));
         Astrum.LOGGER.debug("astrum: detonate {} stacks x {} x multiplier {} = {} on {} (radius {})",
                 stacks, hook.damagePerStack(), ctx.multiplier(), damage, name(ctx.target()), hook.radius());
         if (damage <= 0.0F) {
@@ -804,7 +804,7 @@ public final class EffectExecutors {
         int held = Counters.countOf(ctx.attacker());
         int spent = Counters.consume(ctx.attacker(), hook.remove());
         double raw = spent > 0 ? hook.damagePerMark() * held : 0.0;
-        float amount = EffectQuantities.scaled(raw, ctx.multiplier());
+        float amount = CombatScale.scaleDamage(EffectQuantities.scaled(raw, ctx.multiplier()));
         Astrum.LOGGER.debug("astrum: consume_counter held {} spent {} -> bonus {} x multiplier {} = {} on {}",
                 held, spent, raw, ctx.multiplier(), amount, name(ctx.target()));
         if (amount <= 0.0F) {

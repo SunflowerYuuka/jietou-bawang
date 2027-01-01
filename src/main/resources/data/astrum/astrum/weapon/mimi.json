@@ -5,7 +5,7 @@
   "lore": "外观可爱却挥舞范围惊人的美美爱剑，一剑横扫让敌人措手不及。",
   "style": "melee",
   "stats": {
-    "attackDamage": 8.5,
+    "attackDamage": 85.0,
     "attackSpeed": -2.3,
     "magicAttack": 0.0,
     "critChance": 0.07,

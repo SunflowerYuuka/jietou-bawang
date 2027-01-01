@@ -5,7 +5,7 @@
   "lore": "可可萝佩戴的花饰，飘荡出的温柔花香赋予同伴战斗的勇气。",
   "style": "melee",
   "stats": {
-    "attackDamage": 7.5,
+    "attackDamage": 75.0,
     "attackSpeed": -2.1,
     "magicAttack": 0.0,
     "critChance": 0.05,

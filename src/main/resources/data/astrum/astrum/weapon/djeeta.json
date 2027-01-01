@@ -5,7 +5,7 @@
   "lore": "立志追求极致剑道的姬塔所持之剑，随挥舞迸发凌厉剑气。",
   "style": "melee",
   "stats": {
-    "attackDamage": 8.5,
+    "attackDamage": 85.0,
     "attackSpeed": -2.1,
     "magicAttack": 0.0,
     "critChance": 0.08,

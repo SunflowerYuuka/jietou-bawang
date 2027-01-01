@@ -5,7 +5,7 @@
   "lore": "怜常戴的攻守合一手套，让疾风剑技更加凌厉无懈。",
   "style": "melee",
   "stats": {
-    "attackDamage": 8.0,
+    "attackDamage": 80.0,
     "attackSpeed": -1.9,
     "magicAttack": 0.0,
     "critChance": 0.1,

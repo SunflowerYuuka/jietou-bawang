@@ -5,7 +5,7 @@
   "lore": "雪菲将冰之刃裹于剑身的姿态，魔力越高寒霜威力越盛。",
   "style": "melee",
   "stats": {
-    "attackDamage": 8.5,
+    "attackDamage": 85.0,
     "attackSpeed": -2.2,
     "magicAttack": 0.0,
     "critChance": 0.07,

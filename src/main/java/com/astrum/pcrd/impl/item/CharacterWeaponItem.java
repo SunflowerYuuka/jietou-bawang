@@ -68,6 +68,7 @@ public final class CharacterWeaponItem extends Item {
             ResourceKey.create(Registries.DAMAGE_TYPE, InternalIds.id("ub_damage"));
 
     private static final String TAG_NEXT_CAST_TICK = "astrum_weapon_next_cast";
+    private static final String TAG_COOLDOWN_REDUCED_MARK = "astrum_weapon_cd_reduced_mark";
     private static final double MAGIC_CAST_RANGE = 24.0;
     private static final double BOW_CAST_RANGE = 42.0;
     private static final double HIT_INFLATE = 0.55;
@@ -281,11 +282,37 @@ public final class CharacterWeaponItem extends Item {
             return;
         }
         caster.getPersistentData().putLong(TAG_NEXT_CAST_TICK, now + def.stats().castCooldownTicks());
+        caster.getPersistentData().remove(TAG_COOLDOWN_REDUCED_MARK);
         if (def.style() == WeaponDef.Style.MAGIC) {
             castMagicBolt(level, caster, def);
         } else if (def.style() == WeaponDef.Style.BOW) {
             fireFlameShot(level, caster, def);
         }
+    }
+
+    /**
+     * Reduces any newly-started signature weapon active-skill cooldown once per cast by {@code fraction}
+     * (clamped to {@code [0.0, 0.75]}). Used by addons such as Princess Heart.
+     */
+    public static boolean reduceActiveCooldown(ServerPlayer player, double fraction) {
+        if (player == null || !(player.level() instanceof ServerLevel level)
+                || !Double.isFinite(fraction) || fraction <= 0.0) {
+            return false;
+        }
+        long now = level.getGameTime();
+        long ready = player.getPersistentData().getLong(TAG_NEXT_CAST_TICK);
+        if (ready <= now) {
+            return false;
+        }
+        if (player.getPersistentData().getLong(TAG_COOLDOWN_REDUCED_MARK) == ready) {
+            return false;
+        }
+        double clamped = Math.min(0.75, fraction);
+        long rem = ready - now;
+        long nextReady = now + Math.max(1L, Math.round(rem * (1.0 - clamped)));
+        player.getPersistentData().putLong(TAG_NEXT_CAST_TICK, nextReady);
+        player.getPersistentData().putLong(TAG_COOLDOWN_REDUCED_MARK, nextReady);
+        return true;
     }
 
     /**

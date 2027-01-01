@@ -5,7 +5,7 @@
   "lore": "绘有【慈乐之音】蝴蝶结的偶像麦克风，歌声化作守护同伴的护盾。",
   "style": "melee",
   "stats": {
-    "attackDamage": 7.5,
+    "attackDamage": 75.0,
     "attackSpeed": -2.3,
     "magicAttack": 0.0,
     "critChance": 0.05,

@@ -1,17 +1,28 @@
 package com.astrum.pcrd.api.v1;
 
 import com.astrum.pcrd.impl.attach.Attachments;
+import com.astrum.pcrd.impl.attach.Party;
+import com.astrum.pcrd.impl.attach.Roster;
 import com.astrum.pcrd.impl.attach.ShieldKind;
 import com.astrum.pcrd.impl.effect.Crit;
 import com.astrum.pcrd.impl.effect.MagicAttack;
 import com.astrum.pcrd.impl.effect.PartyEffects;
 import com.astrum.pcrd.impl.effect.Shields;
+import com.astrum.pcrd.impl.growth.AffectionKernel;
+import com.astrum.pcrd.impl.growth.ExperienceKernel;
+import com.astrum.pcrd.impl.growth.GrowthFacts;
+import com.astrum.pcrd.impl.item.CharacterWeaponItem;
 import com.astrum.pcrd.impl.ub.ChargeKernel;
 import com.astrum.pcrd.impl.ub.UbCharge;
 import com.astrum.pcrd.impl.weapon.WeaponAntiStripGuard;
+import com.astrum.pcrd.impl.weapon.WeaponAttributeSync;
+import com.astrum.pcrd.impl.weapon.WeaponResonance;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
@@ -113,6 +124,98 @@ public final class AstrumCombatApi {
     /** {@return whether core signature weapon anti-silence protection is enabled in server config} */
     public static boolean isWeaponAntiSilenceEnabled() {
         return WeaponAntiStripGuard.isAntiSilenceEnabled();
+    }
+
+    /**
+     * {@return number of characters in {@code player}'s active party currently at max affection tier (6★)}
+     */
+    public static int maxAffectionPartyCount(ServerPlayer player) {
+        if (player == null) {
+            return 0;
+        }
+        Optional<Registry<CharacterDef>> regOpt = AstrumApi.characters();
+        if (regOpt.isEmpty()) {
+            return 0;
+        }
+        Registry<CharacterDef> reg = regOpt.get();
+        Party party = player.getData(Attachments.PARTY);
+        Roster roster = player.getData(Attachments.ROSTER);
+        int count = 0;
+        for (Optional<ResourceLocation> slot : party.slots()) {
+            if (slot.isEmpty()) {
+                continue;
+            }
+            ResourceLocation id = slot.get();
+            CharacterDef def = reg.get(id);
+            CharacterProgress prog = roster.progressOf(id);
+            if (def != null && prog != null
+                    && AffectionKernel.tier(prog.affection(), def.affection()) >= GrowthFacts.MAX_TIER) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /** {@return stats of the player's currently equipped signature weapon, if any} */
+    public static Optional<WeaponDef.Stats> equippedWeaponStats(ServerPlayer player) {
+        if (player == null) {
+            return Optional.empty();
+        }
+        return WeaponResonance.equippedWeapon(player).map(WeaponDef::stats);
+    }
+
+    /** {@return the passive Curios-slot attack bonus granted by {@code stats}} */
+    public static double passiveWeaponAttackBonus(WeaponDef.Stats stats) {
+        return WeaponAttributeSync.passiveAttackBonus(stats);
+    }
+
+    /**
+     * Grants bonus character experience to every owned character currently in {@code player}'s active party.
+     *
+     * @return number of party characters whose progress increased
+     */
+    public static int grantPartyExperience(ServerPlayer player, int expPerMember) {
+        if (player == null || expPerMember <= 0) {
+            return 0;
+        }
+        Optional<Registry<CharacterDef>> regOpt = AstrumApi.characters();
+        if (regOpt.isEmpty()) {
+            return 0;
+        }
+        Roster roster = player.getData(Attachments.ROSTER);
+        if (roster.isQuarantined()) {
+            return 0;
+        }
+        Party party = player.getData(Attachments.PARTY);
+        Registry<CharacterDef> reg = regOpt.get();
+        Map<ResourceLocation, CharacterProgress> updated = new LinkedHashMap<>();
+        for (Optional<ResourceLocation> slot : party.slots()) {
+            if (slot.isEmpty()) {
+                continue;
+            }
+            ResourceLocation id = slot.get();
+            CharacterDef def = reg.get(id);
+            CharacterProgress before = roster.progressOf(id);
+            if (def == null || before == null) {
+                continue;
+            }
+            CharacterProgress after = ExperienceKernel.add(before, expPerMember, def.growth());
+            if (!after.equals(before)) {
+                updated.put(id, after);
+            }
+        }
+        if (updated.isEmpty()) {
+            return 0;
+        }
+        player.setData(Attachments.ROSTER, roster.withProgress(updated));
+        return updated.size();
+    }
+
+    /**
+     * Reduces any active signature weapon cooldown on {@code player} by {@code fraction} (once per cast).
+     */
+    public static boolean reduceWeaponActiveCooldown(ServerPlayer player, double fraction) {
+        return CharacterWeaponItem.reduceActiveCooldown(player, fraction);
     }
 
     private static boolean applyTieredDebuff(LivingEntity target, Optional<Holder<MobEffect>> holderOpt,

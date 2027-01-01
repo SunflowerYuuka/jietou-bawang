@@ -5,7 +5,7 @@
   "lore": "日和莉佩戴的野兽纹章腰带，鼓舞斗志赋予双拳疾风骤雨般的连击。",
   "style": "melee",
   "stats": {
-    "attackDamage": 7.5,
+    "attackDamage": 75.0,
     "attackSpeed": -1.7,
     "magicAttack": 0.0,
     "critChance": 0.09,

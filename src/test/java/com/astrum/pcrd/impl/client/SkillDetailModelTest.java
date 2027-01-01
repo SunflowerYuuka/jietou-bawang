@@ -138,9 +138,9 @@ class SkillDetailModelTest {
         assertEquals(BookText.LABEL_DAMAGE, damage.headingKey(), "the panel heads it 「伤害」");
         assertFalse(damage.tiered(), "damage is not a rung");
         Map<String, String> values = numbers(damage);
-        assertEquals("80", values.get(BookText.LABEL_VALUE), "4 hits × 20");
+        assertEquals("800", values.get(BookText.LABEL_VALUE), "4 hits × 200 (10x combat scale)");
         assertEquals("4", values.get(BookText.LABEL_HITS));
-        assertEquals("20", values.get(BookText.LABEL_PER_HIT));
+        assertEquals("200", values.get(BookText.LABEL_PER_HIT));
     }
 
     /**
@@ -164,16 +164,16 @@ class SkillDetailModelTest {
                 nearest.headingKey(), "and the panel heads it with the rule's full name");
         assertEquals(EffectType.EXTRA_DAMAGE, nearest.type(), "the damage family's picture");
         Map<String, String> hit = numbers(nearest);
-        assertEquals("10", hit.get(BookText.LABEL_VALUE), "the nearest-target amount");
+        assertEquals("100", hit.get(BookText.LABEL_VALUE), "the nearest-target amount (10x)");
         assertEquals("1", hit.get(BookText.LABEL_HITS));
-        assertEquals("10", hit.get(BookText.LABEL_PER_HIT));
+        assertEquals("100", hit.get(BookText.LABEL_PER_HIT));
         assertNull(hit.get(BookText.LABEL_RADIUS), "that clause declares no radius: it hits one body");
 
         SkillDetailModel.Row blast = ub.rows().get(1);
         assertEquals(BookText.targetRuleKey(com.astrum.pcrd.api.v1.UbTargetRule.ALL_IN_RADIUS),
                 blast.headingKey());
         Map<String, String> area = numbers(blast);
-        assertEquals("4.5", area.get(BookText.LABEL_VALUE), "the blast amount");
+        assertEquals("45", area.get(BookText.LABEL_VALUE), "the blast amount (10x)");
         assertEquals("4", area.get(BookText.LABEL_RADIUS), "范围半径400 is four blocks");
     }
 
@@ -211,7 +211,7 @@ class SkillDetailModelTest {
         SkillDetailModel.Entry ub = SkillDetailModel.of(load("kyaru"), 1, 30).entry(0);
         assertEquals("格林炸裂", ub.name());
         Map<String, String> damage = numbers(ub.rows().get(0));
-        assertEquals("4.2", damage.get(BookText.LABEL_VALUE), "1 hit × 4.2");
+        assertEquals("42", damage.get(BookText.LABEL_VALUE), "1 hit × 42 (10x)");
         assertEquals("6", damage.get(BookText.LABEL_RADIUS), "a six-block blast");
         assertEquals("astrum:magic", damage.get(BookText.LABEL_DAMAGE_TYPE),
                 "a magical ultimate says so, or the magic defence buff has nothing to reduce");
@@ -228,8 +228,8 @@ class SkillDetailModelTest {
         assertEquals("疾风剑雨", base.entry(0).name(), "tier 2 is still the 5★ ultimate");
         assertEquals("星河漫天", enhanced.entry(0).name(), "6★ renames it");
         // The enhanced tier is stronger and carries a party attack buff the base does not have.
-        assertEquals("125.2", numbers(enhanced.entry(0).rows().get(0)).get(BookText.LABEL_VALUE),
-                "4 hits × 31.3");
+        assertEquals("1252", numbers(enhanced.entry(0).rows().get(0)).get(BookText.LABEL_VALUE),
+                "4 hits × 313 (10x)");
         assertEquals(1, base.entry(0).rows().size());
         assertEquals(2, enhanced.entry(0).rows().size(), "the damage row plus the attack buff");
         SkillDetailModel.Row buff = enhanced.entry(0).rows().get(1);
@@ -331,7 +331,7 @@ class SkillDetailModelTest {
         assertEquals(3, rows.size(), "damage, team charge, unimplemented tag — no effects on the base tier");
 
         Map<String, String> damage = numbers(rows.get(0));
-        assertEquals("10", damage.get(BookText.LABEL_VALUE), "2 hits × 5");
+        assertEquals("100", damage.get(BookText.LABEL_VALUE), "2 hits × 50 (10x)");
         assertEquals("8", damage.get(BookText.LABEL_RADIUS));
         assertEquals("astrum:magic", damage.get(BookText.LABEL_DAMAGE_TYPE));
 
@@ -559,7 +559,8 @@ class SkillDetailModelTest {
         Map<String, String> values = numbers(row(model, "龙卷的攻刃+", EffectType.FLAT_ATTACK_UP));
         assertEquals("240", values.get(BookText.LABEL_BASE));
         assertEquals("15", values.get(BookText.LABEL_PER_LEVEL));
-        assertEquals("1140", values.get(BookText.LABEL_VALUE), "240 + 15 × 60, at FlatAmount's own arithmetic");
+        assertEquals("114", values.get(BookText.LABEL_VALUE),
+                "240 + 15 × 60 = 1140 raw -> +114 MC ATK via FlatAttack.PHYSICAL_SCALE");
     }
 
     // ---------------------------------------------------------------------------------------
@@ -570,8 +571,8 @@ class SkillDetailModelTest {
     @Test
     void aDamageHookShowsTheAmountFromItsParams() throws Exception {
         SkillDetailModel model = SkillDetailModel.of(load("pecorine"), 1, 30);
-        assertEquals("6.7", numbers(row(model, "沉重一击", EffectType.EXTRA_DAMAGE)).get(BookText.LABEL_VALUE),
-                "extra_damage's 6.7 points, straight out of the JSON");
+        assertEquals("67", numbers(row(model, "沉重一击", EffectType.EXTRA_DAMAGE)).get(BookText.LABEL_VALUE),
+                "extra_damage's 6.7 points scaled 10x -> 67");
     }
 
     /** A tiered effect shows the rung and the fraction the rung is worth, from {@code EffectTiers}. */

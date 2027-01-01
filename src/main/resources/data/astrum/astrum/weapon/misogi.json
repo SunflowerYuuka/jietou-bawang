@@ -5,7 +5,7 @@
   "lore": "未奏希的最高恶作剧杰作，炫目爆破与冲击声令敌人晕头转向。",
   "style": "melee",
   "stats": {
-    "attackDamage": 7.5,
+    "attackDamage": 75.0,
     "attackSpeed": -2.0,
     "magicAttack": 0.0,
     "critChance": 0.07,

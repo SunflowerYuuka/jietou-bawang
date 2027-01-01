@@ -5,7 +5,7 @@
   "lore": "咲恋常戴的羽翼发饰，展翅之时令全队士气与能量沸腾。",
   "style": "melee",
   "stats": {
-    "attackDamage": 8.0,
+    "attackDamage": 80.0,
     "attackSpeed": -2.2,
     "magicAttack": 0.0,
     "critChance": 0.06,

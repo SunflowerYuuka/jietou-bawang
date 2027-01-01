@@ -5,12 +5,12 @@
   "lore": "记载着勇气唱唤术的翠绿乐谱，澄澈歌声让同伴精准洞穿弱点。",
   "style": "magic",
   "stats": {
-    "attackDamage": 4.0,
+    "attackDamage": 40.0,
     "attackSpeed": -2.2,
-    "magicAttack": 7.5,
+    "magicAttack": 75.0,
     "critChance": 0.06,
     "reach": 0.0,
-    "magicCastDamage": 7.5,
+    "magicCastDamage": 75.0,
     "castCooldownTicks": 14,
     "vfxColor": "#63EBA6"
   },

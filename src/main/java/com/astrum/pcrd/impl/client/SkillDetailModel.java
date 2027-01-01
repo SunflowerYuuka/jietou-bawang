@@ -12,7 +12,9 @@ import com.astrum.pcrd.api.v1.UbDef;
 import com.astrum.pcrd.api.v1.UbEffect;
 import com.astrum.pcrd.api.v1.UbSegment;
 import com.astrum.pcrd.api.v1.UbTier;
+import com.astrum.pcrd.impl.combat.CombatScale;
 import com.astrum.pcrd.impl.effect.CritChances;
+import com.astrum.pcrd.impl.effect.FlatAttack;
 import com.astrum.pcrd.impl.effect.TieredAmounts;
 import com.astrum.pcrd.impl.growth.AffectionKernel;
 import com.astrum.pcrd.impl.growth.GrowthFacts;
@@ -594,7 +596,7 @@ public record SkillDetailModel(List<SkillDetailModel.Entry> entries) {
         // an effect clause (紬希's pull) has no amount to print and a 「0」 beside 「最远的敌人」 would read as a
         // clause that was meant to hit something.
         if (clause.dealsDamage() || !listed) {
-            double perHit = clause.damage().orElse(0.0);
+            double perHit = CombatScale.scaleDamage(clause.damage().orElse(0.0));
             damage.add(new Number(BookText.LABEL_VALUE, number(clause.hits() * perHit)));
             damage.add(new Number(BookText.LABEL_HITS, number(clause.hits())));
             damage.add(new Number(BookText.LABEL_PER_HIT, number(perHit)));
@@ -603,7 +605,8 @@ public record SkillDetailModel(List<SkillDetailModel.Entry> entries) {
         // its own labelled row rather than being folded into the total (which depends on how many bodies the
         // cast found, and the book is drawn before anybody casts).
         if (clause.perExtraTarget() > 0.0) {
-            damage.add(new Number(BookText.LABEL_PER_EXTRA_TARGET, number(clause.perExtraTarget())));
+            damage.add(new Number(BookText.LABEL_PER_EXTRA_TARGET,
+                    number(CombatScale.scaleDamage(clause.perExtraTarget()))));
         }
         clause.radius().ifPresent(radius ->
                 damage.add(new Number(BookText.LABEL_RADIUS, number(radius))));
@@ -794,7 +797,7 @@ public record SkillDetailModel(List<SkillDetailModel.Entry> entries) {
                 rows.add(new Number(BookText.LABEL_AMPLIFIER, roman(h.amplifier() + 1)));
             }
             case EffectHook.ExtraDamage h -> {
-                rows.add(new Number(BookText.LABEL_VALUE, number(h.amount())));
+                rows.add(new Number(BookText.LABEL_VALUE, number(CombatScale.scaleDamage(h.amount()))));
                 damageType(rows, h.damageType());
             }
             case EffectHook.Lifesteal h -> rows.add(new Number(BookText.LABEL_RATIO, percent(h.fraction())));
@@ -805,7 +808,7 @@ public record SkillDetailModel(List<SkillDetailModel.Entry> entries) {
                 rows.add(new Number(BookText.LABEL_INCLUDE_SELF, h.includeSelf() ? BookText.YES : BookText.NO));
             }
             case EffectHook.Splash h -> {
-                rows.add(new Number(BookText.LABEL_VALUE, number(h.damage())));
+                rows.add(new Number(BookText.LABEL_VALUE, number(CombatScale.scaleDamage(h.damage()))));
                 rows.add(new Number(BookText.LABEL_RADIUS, number(h.radius())));
                 // Only when it is NOT the struck body: the default needs no row, and printing it everywhere
                 // would add a line to every splash in the game to say nothing.
@@ -819,7 +822,7 @@ public record SkillDetailModel(List<SkillDetailModel.Entry> entries) {
                 rows.add(new Number(BookText.LABEL_LAYERS_MAX, number(h.max())));
             }
             case EffectHook.Detonate h -> {
-                rows.add(new Number(BookText.LABEL_PER_LAYER, number(h.damagePerStack())));
+                rows.add(new Number(BookText.LABEL_PER_LAYER, number(CombatScale.scaleDamage(h.damagePerStack()))));
                 rows.add(new Number(BookText.LABEL_RADIUS, number(h.radius())));
             }
             case EffectHook.AttackBuff h -> {
@@ -848,8 +851,8 @@ public record SkillDetailModel(List<SkillDetailModel.Entry> entries) {
                 h.radius().ifPresent(radius ->
                         rows.add(new Number(BookText.LABEL_RADIUS, number(radius))));
             }
-            case EffectHook.FlatAttackUp h -> flat(rows, h.amount(), h.duration(), level);
-            case EffectHook.FlatMagicAttackUp h -> flat(rows, h.amount(), h.duration(), level);
+            case EffectHook.FlatAttackUp h -> flat(rows, EffectType.FLAT_ATTACK_UP, h.amount(), h.duration(), level);
+            case EffectHook.FlatMagicAttackUp h -> flat(rows, EffectType.FLAT_MAGIC_ATTACK_UP, h.amount(), h.duration(), level);
             case EffectHook.PercentDamage h -> {
                 tieredRows(rows, h.type(), h.params(), band);
                 damageType(rows, h.damageType());
@@ -942,7 +945,7 @@ public record SkillDetailModel(List<SkillDetailModel.Entry> entries) {
             }
             case EffectHook.ConsumeCounter h -> {
                 rows.add(new Number(BookText.LABEL_LAYERS, Integer.toString(h.remove())));
-                rows.add(new Number(BookText.LABEL_PER_LAYER, number(h.damagePerMark())));
+                rows.add(new Number(BookText.LABEL_PER_LAYER, number(CombatScale.scaleDamage(h.damagePerMark()))));
                 damageType(rows, h.damageType());
             }
         }
@@ -1060,13 +1063,14 @@ public record SkillDetailModel(List<SkillDetailModel.Entry> entries) {
         };
     }
 
-    /** The two flat EX effects: a point formula plus its lifetime. */
-    private static void flat(List<Number> rows, FlatAmount amount, GrantDuration duration, int level) {
+    /** The two flat EX effects: a point formula plus its lifetime, showing the actual MC-scaled bonus. */
+    private static void flat(List<Number> rows, EffectType type, FlatAmount amount,
+            GrantDuration duration, int level) {
         rows.add(new Number(BookText.LABEL_BASE, number(amount.base())));
         rows.add(new Number(BookText.LABEL_PER_LEVEL, number(amount.perLevel())));
-        // Resolved at the character's level through FlatAmount's own method, so the panel shows the points the
-        // passive actually grants rather than an arithmetic of its own.
-        rows.add(new Number(BookText.LABEL_VALUE, number(amount.amountAt(level))));
+        // Resolved through FlatAttack.scaledAttributePoints so the panel matches the actual MC attribute bonus.
+        double scaled = FlatAttack.scaledAttributePoints(type, amount.amountAt(level));
+        rows.add(new Number(BookText.LABEL_VALUE, number(scaled)));
         duration.seconds().ifPresent(seconds ->
                 rows.add(new Number(BookText.LABEL_SECONDS, number(seconds))));
     }

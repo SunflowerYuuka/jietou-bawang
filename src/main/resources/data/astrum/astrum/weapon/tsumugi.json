@@ -5,7 +5,7 @@
   "lore": "收纳魔法线轴的特制裁缝皮带，瞬息抽丝束缚强敌并撕裂阵型。",
   "style": "melee",
   "stats": {
-    "attackDamage": 8.0,
+    "attackDamage": 80.0,
     "attackSpeed": -2.0,
     "magicAttack": 0.0,
     "critChance": 0.07,

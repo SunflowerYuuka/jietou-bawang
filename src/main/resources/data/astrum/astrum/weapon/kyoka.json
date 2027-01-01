@@ -5,12 +5,12 @@
   "lore": "镜华常用的蓝宝玉魔杖，蕴含高阶水龙魔力，凝聚星霜极光一击必杀。",
   "style": "magic",
   "stats": {
-    "attackDamage": 4.0,
+    "attackDamage": 40.0,
     "attackSpeed": -2.3,
-    "magicAttack": 10.0,
+    "magicAttack": 100.0,
     "critChance": 0.1,
     "reach": 0.5,
-    "magicCastDamage": 9.5,
+    "magicCastDamage": 95.0,
     "castCooldownTicks": 13,
     "vfxColor": "#45B3FF"
   },
